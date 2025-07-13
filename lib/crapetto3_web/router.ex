@@ -1,8 +1,26 @@
 defmodule Crapetto3Web.Router do
   use Crapetto3Web, :router
+  import Phoenix.LiveView.Router
+
+  pipeline :browser do
+    plug :accepts, ["html"]
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :put_root_layout, html: {Crapetto3Web.Layouts, :root}
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+  end
 
   pipeline :api do
     plug :accepts, ["json"]
+  end
+
+  scope "/", Crapetto3Web do
+    pipe_through :browser
+
+    live "/", HomeLive, :index
+    live "/game/:game_id", GameLive, :show
+    live "/game/:game_id/:player_id", GameLive, :player
   end
 
   scope "/api", Crapetto3Web do

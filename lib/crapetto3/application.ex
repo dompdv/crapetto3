@@ -11,6 +11,8 @@ defmodule Crapetto3.Application do
       Crapetto3Web.Telemetry,
       {DNSCluster, query: Application.get_env(:crapetto3, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Crapetto3.PubSub},
+      {Registry, keys: :unique, name: Crapetto3.GameRegistry},
+      Crapetto3.GameSupervisor,
       # Start a worker by calling: Crapetto3.Worker.start_link(arg)
       # {Crapetto3.Worker, arg},
       # Start to serve requests, typically the last entry
