@@ -137,11 +137,32 @@ defmodule Crapetto3Web.GameLive do
     """
   end
 
+  defp render_invite_link(assigns) do
+    ~H"""
+    <%= if @game_state == :pending and @player_count < 4 do %>
+    <div class="text-center mb-6">
+      <.button
+        id="copy-invitation-link"
+        phx-hook="CopyToClipboard"
+        data-text={url(Crapetto3Web.Endpoint, ~p"/game/#{@game_id}")}
+      >
+        Cliquer ici pour copier le lien d'invitation
+      </.button>
+      <div id="copy-success-message" class="hidden text-green-600 text-sm mt-2 font-medium">
+        ✓ Lien copié dans le presse-papier !
+      </div>
+    </div>
+    <% end %>
+    """
+  end
+
   defp render_player_mode(assigns) do
     ~H"""
     <h1 class="text-3xl font-bold text-center mb-8">
       jeu <%= @game.id |> String.slice(0, 8) %> - Mode Joueur
     </h1>
+
+    <.render_invite_link game_id={@game.id} game_state={@game.state} player_count={Game.player_count(@game)} />
 
     <%= if @current_player do %>
       <!-- Affichage du pseudo du joueur -->
@@ -243,6 +264,8 @@ defmodule Crapetto3Web.GameLive do
     <h1 class="text-3xl font-bold text-center mb-8">
       Jeu <%= @game.id |> String.slice(0, 8) %> - Mode Spectateur
     </h1>
+
+    <.render_invite_link game_id={@game.id} game_state={@game.state} player_count={Game.player_count(@game)} />
 
     <div class="text-center mb-6">
       <span class={[

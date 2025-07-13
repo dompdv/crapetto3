@@ -25,9 +25,73 @@ import topbar from "../vendor/topbar";
 let csrfToken = document
   .querySelector("meta[name='csrf-token']")
   .getAttribute("content");
+
+// Hooks for LiveView
+let Hooks = {};
+
+Hooks.CopyToClipboard = {
+  mounted() {
+    this.el.addEventListener("click", () => {
+      const textToCopy = this.el.dataset.text;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        // Use modern clipboard API
+        navigator.clipboard
+          .writeText(textToCopy)
+          .then(() => {
+            this.showSuccessMessage();
+          })
+          .catch((err) => {
+            console.error("Failed to copy text: ", err);
+            this.fallbackCopyTextToClipboard(textToCopy);
+          });
+      } else {
+        // Fallback for older browsers or non-secure contexts
+        this.fallbackCopyTextToClipboard(textToCopy);
+      }
+    });
+  },
+
+  fallbackCopyTextToClipboard(text) {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+
+    // Avoid scrolling to bottom
+    textArea.style.top = "0";
+    textArea.style.left = "0";
+    textArea.style.position = "fixed";
+
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+
+    try {
+      const successful = document.execCommand("copy");
+      if (successful) {
+        this.showSuccessMessage();
+      }
+    } catch (err) {
+      console.error("Fallback: Oops, unable to copy", err);
+    }
+
+    document.body.removeChild(textArea);
+  },
+
+  showSuccessMessage() {
+    const successMessage = document.getElementById("copy-success-message");
+    if (successMessage) {
+      successMessage.classList.remove("hidden");
+      setTimeout(() => {
+        successMessage.classList.add("hidden");
+      }, 3000);
+    }
+  },
+};
+
 let liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: { _csrf_token: csrfToken },
+  hooks: Hooks,
 });
 
 // Show progress bar on live navigation and form submits
