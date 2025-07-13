@@ -124,96 +124,190 @@ defmodule Crapetto3Web.GameLive do
     <div class="min-h-screen bg-gray-50 py-8">
       <div class="max-w-4xl mx-auto px-4">
         <div class="bg-white rounded-lg shadow-lg p-8">
-          <h1 class="text-3xl font-bold text-center mb-8">
-            Jeu <%= @game.id |> String.slice(0, 8) %>
-          </h1>
+          <%= if @player_id do %>
+            <!-- Mode Player -->
+            <%= render_player_mode(assigns) %>
+          <% else %>
+            <!-- Mode Show (Spectateur) -->
+            <%= render_show_mode(assigns) %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+    """
+  end
 
-          <div class="text-center mb-6">
+  defp render_player_mode(assigns) do
+    ~H"""
+    <h1 class="text-3xl font-bold text-center mb-8">
+      jeu <%= @game.id |> String.slice(0, 8) %> - Mode Joueur
+    </h1>
+
+    <%= if @current_player do %>
+      <!-- Affichage du pseudo du joueur -->
+      <div class="text-center mb-6">
+        <div class="bg-blue-100 rounded-lg p-6 mb-4">
+          <div class="text-2xl font-bold text-blue-800 mb-2">
+            Pseudo: <%= @current_player.pseudo %>
+          </div>
+          <div class="text-lg">
+            État du jeu:
             <span class={[
-              "inline-block px-4 py-2 rounded-full text-sm font-medium",
+              "inline-block px-3 py-1 rounded-full text-sm font-medium ml-2",
               game_state_class(@game.state)
             ]}>
               <%= game_state_text(@game.state) %>
             </span>
           </div>
-
-          <!-- Player slots -->
-          <div class="mb-8">
-            <h2 class="text-xl font-semibold mb-4">Joueurs (<%= Game.player_count(@game) %>/4)</h2>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <%= for i <- 1..4 do %>
-                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-                  <%= if player = Enum.at(@game.player_list, i-1) do %>
-                    <div class="bg-blue-100 rounded-lg p-3">
-                      <div class="font-medium text-blue-800"><%= player.pseudo %></div>
-                      <%= if @current_player && @current_player.id == player.id do %>
-                        <div class="text-xs text-blue-600 mt-1">(Vous)</div>
-                      <% end %>
-                    </div>
-                  <% else %>
-                    <div class="text-gray-500">
-                      <div class="text-2xl mb-2">👤</div>
-                      <div class="text-sm">Libre</div>
-                    </div>
-                  <% end %>
-                </div>
-              <% end %>
-            </div>
-          </div>
-
-          <!-- Join form (only if not a player and game has room) -->
-          <%= if !@current_player && Game.has_room?(@game) && @game.state == :pending do %>
-            <div class="mb-6">
-              <form phx-submit="join_game" class="space-y-4">
-                <.input
-                  name="pseudo"
-                  label="Votre pseudo"
-                  placeholder="Entrez votre pseudo"
-                  value=""
-                  required
-                />
-                <.button type="submit" class="w-full">
-                  Rejoindre
-                </.button>
-              </form>
-            </div>
-          <% end %>
-
-          <!-- Player actions -->
-          <%= if @current_player do %>
-            <div class="text-center mb-6">
-              <div class="mb-4">
-                <span class="text-lg font-medium">Vous jouez en tant que: </span>
-                <span class="text-lg font-bold text-blue-600"><%= @current_player.pseudo %></span>
-              </div>
-
-              <%= if Game.can_start?(@game) do %>
-                <.button phx-click="start_game" class="bg-green-600 hover:bg-green-700">
-                  Démarrer
-                </.button>
-              <% end %>
-
-              <%= if Game.can_stop?(@game) do %>
-                <.button phx-click="stop_game" class="bg-red-600 hover:bg-red-700">
-                  Stop
-                </.button>
-              <% end %>
-            </div>
-          <% else %>
-            <%= if !Game.has_room?(@game) do %>
-              <div class="text-center text-gray-600">
-                <p class="text-lg">Mode spectateur</p>
-                <p class="text-sm">Le jeu est complet, vous pouvez observer la partie.</p>
-              </div>
-            <% end %>
-          <% end %>
-
-          <!-- Game info -->
-          <div class="text-center text-sm text-gray-500">
-            <p>Dernière mise à jour: <%= format_datetime(@game.last_event) %></p>
-          </div>
         </div>
       </div>
+
+      <!-- Actions selon l'état du jeu -->
+      <div class="text-center mb-6">
+        <%= if @game.state == :pending && Game.player_count(@game) >= 3 do %>
+          <.button phx-click="start_game" class="bg-green-600 hover:bg-green-700 text-lg px-8 py-3">
+            Démarrer
+          </.button>
+          <p class="text-sm text-gray-600 mt-2">
+            <%= Game.player_count(@game) %> joueur(s) connecté(s) - Vous pouvez démarrer la partie
+          </p>
+        <% end %>
+
+        <%= if @game.state == :running do %>
+          <.button phx-click="stop_game" class="bg-red-600 hover:bg-red-700 text-lg px-8 py-3">
+            Stop
+          </.button>
+          <p class="text-sm text-gray-600 mt-2">
+            Partie en cours - Cliquez pour terminer
+          </p>
+        <% end %>
+
+        <%= if @game.state == :pending && Game.player_count(@game) < 3 do %>
+          <div class="bg-yellow-100 rounded-lg p-4">
+            <p class="text-yellow-800 font-medium">
+              En attente de plus de joueurs...
+            </p>
+            <p class="text-yellow-700 text-sm">
+              <%= Game.player_count(@game) %>/4 joueurs - Il faut au moins 3 joueurs pour commencer
+            </p>
+          </div>
+        <% end %>
+
+        <%= if @game.state == :finished do %>
+          <div class="bg-gray-100 rounded-lg p-4">
+            <p class="text-gray-800 font-medium">
+              Partie terminée
+            </p>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Liste des joueurs (compacte) -->
+      <div class="mb-6">
+        <h3 class="text-lg font-semibold mb-3 text-center">
+          Joueurs dans la partie (<%= Game.player_count(@game) %>/4)
+        </h3>
+        <div class="grid grid-cols-2 gap-2">
+          <%= for player <- @game.player_list do %>
+            <div class={[
+              "border rounded-lg p-2 text-center text-sm",
+              if(player.id == @current_player.id, do: "bg-blue-50 border-blue-300", else: "bg-gray-50 border-gray-300")
+            ]}>
+              <%= player.pseudo %>
+              <%= if player.id == @current_player.id do %>
+                <span class="text-blue-600">(Vous)</span>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% else %>
+      <!-- Joueur non trouvé -->
+      <div class="text-center">
+        <div class="bg-red-100 rounded-lg p-6 mb-4">
+          <h2 class="text-xl font-bold text-red-800 mb-2">Joueur non trouvé</h2>
+          <p class="text-red-700">
+            Le joueur avec cet ID n'existe pas dans cette partie.
+          </p>
+        </div>
+        <.link navigate={~p"/game/#{@game_id}"} class="text-blue-600 hover:text-blue-800 underline">
+          Voir la partie en mode spectateur
+        </.link>
+      </div>
+    <% end %>
+    """
+  end
+
+  defp render_show_mode(assigns) do
+    ~H"""
+    <h1 class="text-3xl font-bold text-center mb-8">
+      Jeu <%= @game.id |> String.slice(0, 8) %> - Mode Spectateur
+    </h1>
+
+    <div class="text-center mb-6">
+      <span class={[
+        "inline-block px-4 py-2 rounded-full text-sm font-medium",
+        game_state_class(@game.state)
+      ]}>
+        <%= game_state_text(@game.state) %>
+      </span>
+    </div>
+
+    <!-- Player slots -->
+    <div class="mb-8">
+      <h2 class="text-xl font-semibold mb-4">Joueurs (<%= Game.player_count(@game) %>/4)</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <%= for i <- 1..4 do %>
+          <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
+            <%= if player = Enum.at(@game.player_list, i-1) do %>
+              <div class="bg-blue-100 rounded-lg p-3">
+                <div class="font-medium text-blue-800"><%= player.pseudo %></div>
+              </div>
+            <% else %>
+              <div class="text-gray-500">
+                <div class="text-2xl mb-2">👤</div>
+                <div class="text-sm">Libre</div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Join form (only if game has room and is pending) -->
+    <%= if Game.has_room?(@game) && @game.state == :pending do %>
+      <div class="mb-6">
+        <h3 class="text-lg font-semibold mb-4 text-center">Rejoindre la partie</h3>
+        <form phx-submit="join_game" class="space-y-4">
+          <.input
+            name="pseudo"
+            label="Votre pseudo"
+            placeholder="Entrez votre pseudo"
+            value=""
+            required
+          />
+          <.button type="submit" class="w-full">
+            Rejoindre
+          </.button>
+        </form>
+      </div>
+    <% else %>
+      <div class="text-center text-gray-600 mb-6">
+        <%= if !Game.has_room?(@game) do %>
+          <p class="text-lg">Le jeu est complet</p>
+          <p class="text-sm">Vous pouvez observer la partie en cours.</p>
+        <% else %>
+          <%= if @game.state != :pending do %>
+            <p class="text-lg">La partie a déjà commencé</p>
+            <p class="text-sm">Vous pouvez observer la partie en cours.</p>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <!-- Game info -->
+    <div class="text-center text-sm text-gray-500">
+      <p>Dernière mise à jour: <%= format_datetime(@game.last_event) %></p>
     </div>
     """
   end
