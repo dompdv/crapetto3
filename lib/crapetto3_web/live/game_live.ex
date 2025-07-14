@@ -229,7 +229,7 @@ defmodule Crapetto3Web.GameLive do
           Joueurs dans la partie (<%= Game.player_count(@game) %>/4)
         </h3>
         <div class="grid grid-cols-2 gap-2">
-          <%= for player <- @game.player_list do %>
+          <%= for player <- @game.players do %>
             <div class={[
               "border rounded-lg p-2 text-center text-sm",
               if(player.id == @current_player.id, do: "bg-blue-50 border-blue-300", else: "bg-gray-50 border-gray-300")
@@ -282,7 +282,7 @@ defmodule Crapetto3Web.GameLive do
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <%= for i <- 1..4 do %>
           <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-            <%= if player = Enum.at(@game.player_list, i-1) do %>
+            <%= if player = Enum.at(@game.players, i-1) do %>
               <div class="bg-blue-100 rounded-lg p-3">
                 <div class="font-medium text-blue-800"><%= player.pseudo %></div>
               </div>
@@ -340,7 +340,7 @@ defmodule Crapetto3Web.GameLive do
   defp get_current_player(_game, nil), do: nil
 
   defp get_current_player(game, player_id) do
-    Enum.find(game.player_list, fn player -> player.id == player_id end)
+    Enum.find(game.players, fn player -> player.id == player_id end)
   end
 
   defp game_state_class(:pending), do: "bg-yellow-100 text-yellow-800"
