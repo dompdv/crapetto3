@@ -6,7 +6,9 @@ defmodule Crapetto3.GameServer do
   use GenServer
   alias Crapetto3.Game
 
-  @timeout :timer.hours(2)
+  @timeout :timer.hours(1)
+  @inactivity_check_interval :timer.minutes(1)
+  @inactivity_timeout :timer.hours(1)
 
   # Client API
 
@@ -41,6 +43,7 @@ defmodule Crapetto3.GameServer do
 
   @impl true
   def init(game) do
+    schedule_inactivity_check()
     Phoenix.PubSub.broadcast(Crapetto3.PubSub, "game:#{game.id}", {:game_updated, game})
     {:ok, game, @timeout}
   end
@@ -119,9 +122,26 @@ defmodule Crapetto3.GameServer do
     {:stop, :normal, game}
   end
 
+  @impl true
+  def handle_info(:inactivity_check, game) do
+    current_time = DateTime.utc_now()
+    time_since_last_event = DateTime.diff(current_time, game.last_event, :millisecond)
+
+    if time_since_last_event > @inactivity_timeout do
+      {:stop, :normal, game}
+    else
+      schedule_inactivity_check()
+      {:noreply, game, @timeout}
+    end
+  end
+
   # Private functions
 
   defp via_tuple(game_id) do
     {:via, Registry, {Crapetto3.GameRegistry, game_id}}
+  end
+
+  defp schedule_inactivity_check do
+    Process.send_after(self(), :inactivity_check, @inactivity_check_interval)
   end
 end
