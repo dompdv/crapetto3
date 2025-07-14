@@ -1,6 +1,14 @@
 defmodule Crapetto3.Game do
   @moduledoc """
   Game structure and state management.
+
+  Game states:
+  - :pending - Game is waiting for players to join
+  - :running - Game is actively running and players can make moves
+  - :hold - Game is paused but can be resumed
+  - :finished - Game has been stopped
+  - :over - A play has ended (winner determined)
+  - :overall_over - The overall game has ended
   """
 
   defstruct [
@@ -111,12 +119,34 @@ defmodule Crapetto3.Game do
   @doc """
   Stops the game.
   """
-  def stop_game(%__MODULE__{state: :running} = game) do
+  def stop_game(%__MODULE__{state: state} = game) when state in [:running, :hold] do
     {:ok, %{game | state: :finished, last_event: DateTime.utc_now()}}
   end
 
   def stop_game(%__MODULE__{}) do
     {:error, :cannot_stop}
+  end
+
+  @doc """
+  Puts the game on hold.
+  """
+  def hold_game(%__MODULE__{state: :running} = game) do
+    {:ok, %{game | state: :hold, last_event: DateTime.utc_now()}}
+  end
+
+  def hold_game(%__MODULE__{}) do
+    {:error, :cannot_hold}
+  end
+
+  @doc """
+  Resumes the game from hold.
+  """
+  def resume_game(%__MODULE__{state: :hold} = game) do
+    {:ok, %{game | state: :running, last_event: DateTime.utc_now()}}
+  end
+
+  def resume_game(%__MODULE__{}) do
+    {:error, :cannot_resume}
   end
 
   @doc """
@@ -147,11 +177,44 @@ defmodule Crapetto3.Game do
   @doc """
   Checks if a player can stop the game.
   """
-  def can_stop?(%__MODULE__{state: :running}) do
+  def can_stop?(%__MODULE__{state: state}) when state in [:running, :hold] do
     true
   end
 
   def can_stop?(%__MODULE__{}) do
+    false
+  end
+
+  @doc """
+  Checks if a player can hold the game.
+  """
+  def can_hold?(%__MODULE__{state: :running}) do
+    true
+  end
+
+  def can_hold?(%__MODULE__{}) do
+    false
+  end
+
+  @doc """
+  Checks if a player can resume the game.
+  """
+  def can_resume?(%__MODULE__{state: :hold}) do
+    true
+  end
+
+  def can_resume?(%__MODULE__{}) do
+    false
+  end
+
+  @doc """
+  Checks if moves are allowed in the current game state.
+  """
+  def moves_allowed?(%__MODULE__{state: state}) when state in [:running] do
+    true
+  end
+
+  def moves_allowed?(%__MODULE__{}) do
     false
   end
 
@@ -423,6 +486,9 @@ defmodule Crapetto3.Game do
     %{ligretto: ligretto} = player_deck = get_a_player_deck(game_state, player)
 
     cond do
+      not moves_allowed?(game_state) ->
+        {:error, game_state}
+
       ligretto == [] ->
         {:error, game_state}
 
@@ -447,6 +513,9 @@ defmodule Crapetto3.Game do
       player_deck = get_a_player_deck(game_state, player)
 
     cond do
+      not moves_allowed?(game_state) ->
+        {:error, game_state}
+
       serie == nil ->
         {:error, game_state}
 

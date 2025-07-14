@@ -28,6 +28,14 @@ defmodule Crapetto3.GameServer do
     GenServer.call(via_tuple(game_id), :stop_game)
   end
 
+  def hold_game(game_id) do
+    GenServer.call(via_tuple(game_id), :hold_game)
+  end
+
+  def resume_game(game_id) do
+    GenServer.call(via_tuple(game_id), :resume_game)
+  end
+
   def get_game(game_id) do
     GenServer.call(via_tuple(game_id), :get_game)
   end
@@ -103,6 +111,52 @@ defmodule Crapetto3.GameServer do
           Crapetto3.PubSub,
           "game:#{game.id}",
           {:game_stopped, updated_game}
+        )
+
+        {:reply, {:ok, updated_game}, updated_game, @timeout}
+
+      error ->
+        {:reply, error, game, @timeout}
+    end
+  end
+
+  @impl true
+  def handle_call(:hold_game, _from, game) do
+    case Game.hold_game(game) do
+      {:ok, updated_game} ->
+        Phoenix.PubSub.broadcast(
+          Crapetto3.PubSub,
+          "game:#{game.id}",
+          {:game_updated, updated_game}
+        )
+
+        Phoenix.PubSub.broadcast(
+          Crapetto3.PubSub,
+          "game:#{game.id}",
+          {:game_held, updated_game}
+        )
+
+        {:reply, {:ok, updated_game}, updated_game, @timeout}
+
+      error ->
+        {:reply, error, game, @timeout}
+    end
+  end
+
+  @impl true
+  def handle_call(:resume_game, _from, game) do
+    case Game.resume_game(game) do
+      {:ok, updated_game} ->
+        Phoenix.PubSub.broadcast(
+          Crapetto3.PubSub,
+          "game:#{game.id}",
+          {:game_updated, updated_game}
+        )
+
+        Phoenix.PubSub.broadcast(
+          Crapetto3.PubSub,
+          "game:#{game.id}",
+          {:game_resumed, updated_game}
         )
 
         {:reply, {:ok, updated_game}, updated_game, @timeout}

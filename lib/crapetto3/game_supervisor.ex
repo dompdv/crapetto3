@@ -51,6 +51,22 @@ defmodule Crapetto3.GameSupervisor do
     end
   end
 
+  def hold_game(game_id) do
+    if GameServer.game_exists?(game_id) do
+      GameServer.hold_game(game_id)
+    else
+      {:error, :game_not_found}
+    end
+  end
+
+  def resume_game(game_id) do
+    if GameServer.game_exists?(game_id) do
+      GameServer.resume_game(game_id)
+    else
+      {:error, :game_not_found}
+    end
+  end
+
   @impl true
   def init(_init_arg) do
     DynamicSupervisor.init(strategy: :one_for_one)

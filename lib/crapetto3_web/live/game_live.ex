@@ -91,6 +91,32 @@ defmodule Crapetto3Web.GameLive do
   end
 
   @impl true
+  def handle_event("hold_game", _params, socket) do
+    game_id = socket.assigns.game_id
+
+    case GameSupervisor.hold_game(game_id) do
+      {:ok, _updated_game} ->
+        {:noreply, socket}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "Impossible de mettre en pause le jeu")}
+    end
+  end
+
+  @impl true
+  def handle_event("resume_game", _params, socket) do
+    game_id = socket.assigns.game_id
+
+    case GameSupervisor.resume_game(game_id) do
+      {:ok, _updated_game} ->
+        {:noreply, socket}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "Impossible de reprendre le jeu")}
+    end
+  end
+
+  @impl true
   def handle_info({:game_updated, game}, socket) do
     socket =
       socket
@@ -195,11 +221,26 @@ defmodule Crapetto3Web.GameLive do
         <% end %>
 
         <%= if @game.state == :running do %>
+          <.button phx-click="hold_game" class="bg-yellow-600 hover:bg-yellow-700 text-lg px-8 py-3 mr-2">
+            Pause
+          </.button>
           <.button phx-click="stop_game" class="bg-red-600 hover:bg-red-700 text-lg px-8 py-3">
             Stop
           </.button>
           <p class="text-sm text-gray-600 mt-2">
-            Partie en cours - Cliquez pour terminer
+            Partie en cours - Pause pour mettre en attente, Stop pour terminer
+          </p>
+        <% end %>
+
+        <%= if @game.state == :hold do %>
+          <.button phx-click="resume_game" class="bg-green-600 hover:bg-green-700 text-lg px-8 py-3 mr-2">
+            Reprendre
+          </.button>
+          <.button phx-click="stop_game" class="bg-red-600 hover:bg-red-700 text-lg px-8 py-3">
+            Stop
+          </.button>
+          <p class="text-sm text-gray-600 mt-2">
+            Partie en pause - Reprendre pour continuer, Stop pour terminer
           </p>
         <% end %>
 
@@ -345,10 +386,12 @@ defmodule Crapetto3Web.GameLive do
 
   defp game_state_class(:pending), do: "bg-yellow-100 text-yellow-800"
   defp game_state_class(:running), do: "bg-green-100 text-green-800"
+  defp game_state_class(:hold), do: "bg-orange-100 text-orange-800"
   defp game_state_class(:finished), do: "bg-gray-100 text-gray-800"
 
   defp game_state_text(:pending), do: "En attente"
   defp game_state_text(:running), do: "En cours"
+  defp game_state_text(:hold), do: "En pause"
   defp game_state_text(:finished), do: "Terminé"
 
   defp format_datetime(datetime) do
