@@ -27,9 +27,9 @@ defmodule Crapetto3.GameServer do
     GenServer.call(via_tuple(game_id), :get_game)
   end
 
-  # Delegated functions
+  # Delegated changing state functions
 
-  @delegated_functions [:add_player]
+  @delegated_functions [:add_player, :start_game]
 
   def add_player(game_id, pseudo), do: call_delegated_function(game_id, :add_player, [pseudo])
 
@@ -39,6 +39,13 @@ defmodule Crapetto3.GameServer do
       when function in @delegated_functions do
     GenServer.call(via_tuple(game_id), {:deletegated_function, function, parameters})
   end
+
+  # Delegated retrieval functions
+  defdelegate player_count(game_state), to: GameState
+  defdelegate players(game_state), to: GameState
+  defdelegate has_room?(game_state), to: GameState
+  defdelegate state(game_state), to: GameState
+  defdelegate last_event(game_state), to: GameState
 
   # Server callbacks
 

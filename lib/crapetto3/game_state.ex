@@ -17,7 +17,7 @@ defmodule Crapetto3.GameState do
     # Id of the winner of the overall game (after several Plays)
     overall_winner: nil,
     # Number of players
-    num_players: 0,
+    player_count: 0,
     # List of the ids of the players
     players: [],
     # Deck of the player %{id_player => player_deck}
@@ -82,6 +82,20 @@ defmodule Crapetto3.GameState do
   def add_player(%__MODULE__{}, _pseudo) do
     {:error, :game_full}
   end
+
+  def player_count(%__MODULE__{player_count: player_count}) do
+    player_count
+  end
+
+  def has_room?(%__MODULE__{player_count: player_count}) do
+    player_count < 4
+  end
+
+  ### Getters
+  def id(%__MODULE__{state: id}), do: id
+  def state(%__MODULE__{state: state}), do: state
+  def players(%__MODULE__{players: players}), do: players
+  def last_event(%__MODULE__{players: last_event}), do: last_event
 
   ############ Round Management Functions
 
@@ -246,7 +260,7 @@ defmodule Crapetto3.GameState do
   defp initialize_scores(%__MODULE__{} = game_state), do: game_state
 
   defp initialize_series(%__MODULE__{} = game_state) do
-    set_series(game_state, Map.get(%{2 => 5, 3 => 4}, game_state.num_players, 3))
+    set_series(game_state, Map.get(%{2 => 5, 3 => 4}, game_state.player_count, 3))
   end
 
   defp all_cards(player) do
@@ -273,7 +287,7 @@ defmodule Crapetto3.GameState do
   end
 
   defp initialize_stacks(%__MODULE__{} = game_state) do
-    stacks = for x <- 1..(game_state.num_players * 4), into: %{}, do: {x, []}
+    stacks = for x <- 1..(game_state.player_count * 4), into: %{}, do: {x, []}
     set_stacks(game_state, stacks)
   end
 
@@ -287,24 +301,6 @@ defmodule Crapetto3.GameState do
     |> initialize_scores()
     |> set_state(:round_pending)
   end
-
-  #################### Add and remove players
-
-  # Add a player to the game, only in the :joining state and till 5 players (6 players max)
-  def add_player(%__MODULE__{} = game_state, a_player)
-      when game_state.state == :joining and game_state.num_players < 6 do
-    game_state |> set_players(add_uniq(game_state.players, a_player))
-  end
-
-  def add_player(%__MODULE__{} = game_state, _), do: game_state
-
-  # Remove a player from the game
-  def remove_player(%__MODULE__{} = game_state, a_player)
-      when game_state.state == :joining do
-    game_state |> set_players(delete_all(game_state.players, a_player))
-  end
-
-  def remove_player(%__MODULE__{} = game_state, _), do: game_state
 
   ###### Locking management
   # Check if player is locked
@@ -601,7 +597,7 @@ defmodule Crapetto3.GameState do
   end
 
   def trigger_global_reshuffling(%__MODULE__{} = game_state)
-      when length(game_state.stuck_players) == game_state.num_players do
+      when length(game_state.stuck_players) == game_state.player_count do
     Enum.reduce(
       game_state.players_decks,
       game_state,
@@ -662,7 +658,7 @@ defmodule Crapetto3.GameState do
   end
 
   defp set_players(%__MODULE__{} = game_state, players) do
-    %__MODULE__{game_state | players: players, num_players: length(players)}
+    %__MODULE__{game_state | players: players, player_count: length(players)}
   end
 
   def get_a_player_deck(%__MODULE__{} = game_state, player) do
