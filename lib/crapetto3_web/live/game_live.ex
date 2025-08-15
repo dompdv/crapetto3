@@ -4,32 +4,32 @@ defmodule Crapetto3Web.GameLive do
   """
 
   use Crapetto3Web, :live_view
-  alias Crapetto3.{GameSupervisor, Game}
+  alias Crapetto3.GameServer
 
   @impl true
   def mount(%{"game_id" => game_id} = params, _session, socket) do
     player_id = Map.get(params, "player_id")
 
-    case GameSupervisor.get_game(game_id) do
-      {:ok, game} ->
-        if connected?(socket) do
-          Phoenix.PubSub.subscribe(Crapetto3.PubSub, "game:#{game_id}")
-        end
+    if GameServer.game_exists?(game_id) do
+      game = GameServer.get_game(game_id)
 
-        socket =
-          socket
-          |> assign(:game, game)
-          |> assign(:game_id, game_id)
-          |> assign(:player_id, player_id)
-          |> assign(:current_player, get_current_player(game, player_id))
+      if connected?(socket) do
+        Phoenix.PubSub.subscribe(Crapetto3.PubSub, "game:#{game_id}")
+      end
 
-        {:ok, socket}
+      socket =
+        socket
+        |> assign(:game, game)
+        |> assign(:game_id, game_id)
+        |> assign(:player_id, player_id)
+        |> assign(:current_player, get_current_player(game, player_id))
 
-      {:error, :game_not_found} ->
-        {:ok,
-         socket
-         |> put_flash(:error, "Jeu non trouvé")
-         |> push_navigate(to: ~p"/")}
+      {:ok, socket}
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "Jeu non trouvé")
+       |> push_navigate(to: ~p"/")}
     end
   end
 

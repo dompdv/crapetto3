@@ -1,19 +1,17 @@
-defmodule Crapetto3.GameOld do
-  @enforce_keys [:id_game, :id_owner]
+defmodule Crapetto3.GameState do
+  @enforce_keys [:id]
+
+  alias Crapetto3.Player
 
   defstruct [
-    # Id of the game
-    :id_game,
-    # Id of the owner of the game
-    :id_owner,
-    # state : :joining = waiting for the players to join
-    #          :playing  = game is currently playing
-    #          :over = the game is naturally over
-    #          :terminated = the game has been forced to terminate
-    #          :overall_over = the overall game is over
+    :id,
+    :last_event,
+    # state :joining = waiting for the players to join. Once the players have joined and the overall game starts, we go to the state :round_pending
+    #       :round_pending: waiting for the round to start (next step : :round_playing)
+    #       :round_playing  = game is currently playing (when the right conditions are met, go to :round_over)
+    #       :round_over = the round is over (there will be a display of the scores. when transitionning from this step, it could go back to :round_pending or to :over)
+    #       :over = the overall game is over
     state: :joining,
-    # Round-specific state: :pending = round not started, :active = round playing, :scoring = calculating scores, :completed = round finished
-    round_state: :pending,
     # Id of the current winner of the game
     winner: nil,
     # Id of the winner of the overall game (after several Plays)
@@ -58,128 +56,32 @@ defmodule Crapetto3.GameOld do
     # Number of completed rounds
     rounds_played: 0,
     # When the current round started
-    round_started_at: nil,
-    # for persistence purposes
-    version: 1
+    round_started_at: nil
   ]
 
-  #### Utility functions
-  defp delete_all(l, e), do: l |> Enum.uniq() |> List.delete(e)
-  defp add_uniq(l, e), do: Enum.uniq([e | l])
-
-  #### Setter & Getters
-  defp set_state(%__MODULE__{} = game_state, new_state) do
-    %__MODULE__{game_state | state: new_state}
-  end
-
-  defp set_winner(%__MODULE__{} = game_state, new_winner) do
-    %__MODULE__{game_state | winner: new_winner}
-  end
-
-  defp set_overall_winner(%__MODULE__{} = game_state, new_overall_winner) do
-    %__MODULE__{game_state | overall_winner: new_overall_winner}
-  end
-
-  defp set_players(%__MODULE__{} = game_state, players) do
-    %__MODULE__{game_state | players: players, num_players: length(players)}
-  end
-
-  def get_a_player_deck(%__MODULE__{} = game_state, player) do
-    game_state.players_decks[player]
-  end
-
-  defp set_a_player_deck(%__MODULE__{} = game_state, player, new_deck) do
-    %__MODULE__{
-      game_state
-      | players_decks: Map.put(game_state.players_decks, player, new_deck)
-    }
-  end
-
-  defp set_stacks(%__MODULE__{} = game_state, new_stacks) do
-    %__MODULE__{game_state | stacks: new_stacks}
-  end
-
-  defp set_series(%__MODULE__{} = game_state, new_series) do
-    %__MODULE__{game_state | series: new_series}
-  end
-
-  defp set_players_lock(%__MODULE__{} = game_state, new_players_lock) do
-    %__MODULE__{game_state | players_lock: new_players_lock}
-  end
-
-  defp set_stuck_players(%__MODULE__{} = game_state, stuck_players) do
-    %__MODULE__{game_state | stuck_players: stuck_players}
-  end
-
-  defp reset_stuck_players(%__MODULE__{} = game_state) do
-    %__MODULE__{game_state | stuck_players: []}
-  end
-
-  defp set_players_scores(%__MODULE__{} = game_state, new_players_score) do
-    %__MODULE__{game_state | players_scores: new_players_score}
-  end
-
-  defp set_last_play_score(%__MODULE__{} = game_state, new_last_play_score) do
-    %__MODULE__{game_state | last_play_score: new_last_play_score}
-  end
-
-  # Round tracking setters
-  defp set_round_state(%__MODULE__{} = game_state, new_round_state) do
-    %__MODULE__{game_state | round_state: new_round_state}
-  end
-
-  defp set_current_round(%__MODULE__{} = game_state, new_round) do
-    %__MODULE__{game_state | current_round: new_round}
-  end
-
-  defp set_round_winners(%__MODULE__{} = game_state, new_winners) do
-    %__MODULE__{game_state | round_winners: new_winners}
-  end
-
-  defp set_rounds_played(%__MODULE__{} = game_state, new_count) do
-    %__MODULE__{game_state | rounds_played: new_count}
-  end
-
-  defp set_round_started_at(%__MODULE__{} = game_state, timestamp) do
-    %__MODULE__{game_state | round_started_at: timestamp}
-  end
-
-  ####### to be used ?????
-  def get_ligretto_top(%__MODULE__{} = game_state, player) do
-    case game_state.players_decks[player].ligretto do
-      [] -> nil
-      [card | _] -> card
-    end
-  end
-
-  # USED ?
-  def get_displayed_top(%__MODULE__{} = game_state, player) do
-    case game_state.players_decks[player].displayed do
-      [] -> nil
-      [card | _] -> card
-    end
-  end
-
-  # USED ?
-  def get_series(%__MODULE__{} = game_state, player) do
-    for {n, serie} <- game_state.players_decks[player].series do
-      case serie do
-        nil -> {n, nil}
-        card -> {n, card}
-      end
-    end
-  end
-
-  ######### Game state manangement ######@
+  ######### Game state management ######@
   # Create a new game
-  def new_game(id_game, id_owner), do: %__MODULE__{id_game: id_game, id_owner: id_owner}
+  def new(id) do
+    update_last_event(%__MODULE__{id: id})
+  end
 
-  # Restart a game
-  def restart_game(game), do: start_game(%{game | state: :joining})
+  # Add a player
+  def add_player(%__MODULE__{players: players} = game, pseudo) when length(players) < 4 do
+    available_pseudo = Enum.all?(players, fn player -> player.pseudo != pseudo end)
 
-  # Terminate a game (abort)
-  def terminate_game(%__MODULE__{state: :playing} = game),
-    do: %__MODULE__{game | state: :terminated}
+    if available_pseudo do
+      player = Player.new(pseudo)
+      updated_game = game |> set_players([player | game.players]) |> update_last_event()
+
+      {:ok, updated_game, player}
+    else
+      {:error, :pseudo_taken}
+    end
+  end
+
+  def add_player(%__MODULE__{}, _pseudo) do
+    {:error, :game_full}
+  end
 
   ############ Round Management Functions
 
@@ -188,8 +90,7 @@ defmodule Crapetto3.GameOld do
   """
   def start_new_round(%__MODULE__{} = game_state) do
     game_state
-    |> set_round_state(:active)
-    |> set_round_started_at(DateTime.utc_now())
+    |> set_state(:round_playing)
     |> reset_round_specific_state()
     |> initialize_series()
     |> initialize_players_decks()
@@ -205,14 +106,13 @@ defmodule Crapetto3.GameOld do
   def end_round(%__MODULE__{} = game_state, round_winner) do
     updated_game_state =
       game_state
-      |> set_round_state(:scoring)
+      |> set_state(:round_over)
       |> set_winner(round_winner)
       |> update_score()
       |> add_round_to_history(round_winner)
-      |> set_round_state(:completed)
 
     if match_complete?(updated_game_state) do
-      final_game_state = updated_game_state |> set_state(:overall_over)
+      final_game_state = updated_game_state |> set_state(:over)
       {:match_complete, final_game_state}
     else
       next_round_game_state = prepare_next_round(updated_game_state)
@@ -223,7 +123,7 @@ defmodule Crapetto3.GameOld do
   @doc """
   Check if the match is complete (someone reached the target score).
   """
-  def match_complete?(%__MODULE__{players_scores: players_scores, score_to_win: target_score}) 
+  def match_complete?(%__MODULE__{players_scores: players_scores, score_to_win: target_score})
       when not is_nil(players_scores) do
     players_scores
     |> Map.values()
@@ -238,7 +138,7 @@ defmodule Crapetto3.GameOld do
   def current_round_info(%__MODULE__{} = game_state) do
     %{
       round_number: game_state.current_round,
-      round_state: game_state.round_state,
+      state: game_state.state,
       started_at: game_state.round_started_at,
       winner: game_state.winner,
       rounds_played: game_state.rounds_played
@@ -252,7 +152,7 @@ defmodule Crapetto3.GameOld do
     winners
     |> Enum.reverse()
     |> Enum.with_index(1)
-    |> Enum.map(fn {winner, round_num} -> 
+    |> Enum.map(fn {winner, round_num} ->
       %{round: round_num, winner: winner}
     end)
   end
@@ -260,9 +160,20 @@ defmodule Crapetto3.GameOld do
   @doc """
   Check if a new round can be started.
   """
-  def can_start_round?(%__MODULE__{state: :playing, round_state: round_state}) 
-      when round_state in [:pending, :completed], do: true
+  def can_start_round?(%__MODULE__{state: state})
+      when state in [:round_pending, :round_over],
+      do: true
+
   def can_start_round?(%__MODULE__{}), do: false
+
+  @doc """
+  Transition from round_over back to round_pending (for next round setup).
+  """
+  def prepare_for_next_round(%__MODULE__{state: :round_over} = game_state) do
+    {:ok, prepare_next_round(game_state)}
+  end
+
+  def prepare_for_next_round(%__MODULE__{}), do: {:error, :invalid_state}
 
   @doc """
   Get current match statistics.
@@ -281,8 +192,23 @@ defmodule Crapetto3.GameOld do
   @doc """
   Check if current round is active (cards can be played).
   """
-  def round_active?(%__MODULE__{round_state: :active}), do: true
+  def round_active?(%__MODULE__{state: :round_playing}), do: true
   def round_active?(%__MODULE__{}), do: false
+
+  @doc """
+  Helper functions for state checking.
+  """
+  def joining?(%__MODULE__{state: :joining}), do: true
+  def joining?(%__MODULE__{}), do: false
+
+  def round_pending?(%__MODULE__{state: :round_pending}), do: true
+  def round_pending?(%__MODULE__{}), do: false
+
+  def round_over?(%__MODULE__{state: :round_over}), do: true
+  def round_over?(%__MODULE__{}), do: false
+
+  def game_over?(%__MODULE__{state: :over}), do: true
+  def game_over?(%__MODULE__{}), do: false
 
   # Private helper functions for round management
 
@@ -307,8 +233,7 @@ defmodule Crapetto3.GameOld do
   defp prepare_next_round(%__MODULE__{} = game_state) do
     game_state
     |> set_current_round(game_state.current_round + 1)
-    |> set_round_state(:pending)
-    |> set_round_started_at(nil)
+    |> set_state(:round_pending)
   end
 
   ############ New game initialization
@@ -360,8 +285,7 @@ defmodule Crapetto3.GameOld do
   def start_game(%__MODULE__{} = game_state) do
     game_state
     |> initialize_scores()
-    |> set_state(:playing)
-    |> start_new_round()
+    |> set_state(:round_pending)
   end
 
   #################### Add and remove players
@@ -426,8 +350,8 @@ defmodule Crapetto3.GameOld do
 
   defp update_winning_move(%__MODULE__{} = game_state, true, player) do
     case end_round(game_state, player) do
-      {:match_complete, final_state} -> final_state |> set_state(:overall_over)
-      {:continue, next_round_state} -> next_round_state |> set_state(:over)
+      {:match_complete, final_state} -> final_state
+      {:continue, next_round_state} -> next_round_state
     end
   end
 
@@ -697,4 +621,108 @@ defmodule Crapetto3.GameOld do
   def switch_stuck_player(%__MODULE__{} = game_state, a_player) do
     game_state |> switch_stuck_players_field(a_player)
   end
+
+  ####### to be used ?????
+  def get_ligretto_top(%__MODULE__{} = game_state, player) do
+    case game_state.players_decks[player].ligretto do
+      [] -> nil
+      [card | _] -> card
+    end
+  end
+
+  # USED ?
+  def get_displayed_top(%__MODULE__{} = game_state, player) do
+    case game_state.players_decks[player].displayed do
+      [] -> nil
+      [card | _] -> card
+    end
+  end
+
+  # USED ?
+  def get_series(%__MODULE__{} = game_state, player) do
+    for {n, serie} <- game_state.players_decks[player].series do
+      case serie do
+        nil -> {n, nil}
+        card -> {n, card}
+      end
+    end
+  end
+
+  #### Setter & Getters
+  defp set_state(%__MODULE__{} = game_state, new_state) do
+    %__MODULE__{game_state | state: new_state}
+  end
+
+  defp set_winner(%__MODULE__{} = game_state, new_winner) do
+    %__MODULE__{game_state | winner: new_winner}
+  end
+
+  defp set_overall_winner(%__MODULE__{} = game_state, new_overall_winner) do
+    %__MODULE__{game_state | overall_winner: new_overall_winner}
+  end
+
+  defp set_players(%__MODULE__{} = game_state, players) do
+    %__MODULE__{game_state | players: players, num_players: length(players)}
+  end
+
+  def get_a_player_deck(%__MODULE__{} = game_state, player) do
+    game_state.players_decks[player]
+  end
+
+  defp set_a_player_deck(%__MODULE__{} = game_state, player, new_deck) do
+    %__MODULE__{
+      game_state
+      | players_decks: Map.put(game_state.players_decks, player, new_deck)
+    }
+  end
+
+  defp set_stacks(%__MODULE__{} = game_state, new_stacks) do
+    %__MODULE__{game_state | stacks: new_stacks}
+  end
+
+  defp set_series(%__MODULE__{} = game_state, new_series) do
+    %__MODULE__{game_state | series: new_series}
+  end
+
+  defp set_players_lock(%__MODULE__{} = game_state, new_players_lock) do
+    %__MODULE__{game_state | players_lock: new_players_lock}
+  end
+
+  defp set_stuck_players(%__MODULE__{} = game_state, stuck_players) do
+    %__MODULE__{game_state | stuck_players: stuck_players}
+  end
+
+  defp reset_stuck_players(%__MODULE__{} = game_state) do
+    %__MODULE__{game_state | stuck_players: []}
+  end
+
+  defp set_players_scores(%__MODULE__{} = game_state, new_players_score) do
+    %__MODULE__{game_state | players_scores: new_players_score}
+  end
+
+  defp set_last_play_score(%__MODULE__{} = game_state, new_last_play_score) do
+    %__MODULE__{game_state | last_play_score: new_last_play_score}
+  end
+
+  # Round tracking setters (round_state removed - now using unified state)
+
+  defp set_current_round(%__MODULE__{} = game_state, new_round) do
+    %__MODULE__{game_state | current_round: new_round}
+  end
+
+  defp set_round_winners(%__MODULE__{} = game_state, new_winners) do
+    %__MODULE__{game_state | round_winners: new_winners}
+  end
+
+  defp set_rounds_played(%__MODULE__{} = game_state, new_count) do
+    %__MODULE__{game_state | rounds_played: new_count}
+  end
+
+  defp update_last_event(%__MODULE__{} = game_state) do
+    %{game_state | last_event: DateTime.utc_now()}
+  end
+
+  #### Utility functions
+  defp delete_all(l, e), do: l |> Enum.uniq() |> List.delete(e)
+  defp add_uniq(l, e), do: Enum.uniq([e | l])
 end

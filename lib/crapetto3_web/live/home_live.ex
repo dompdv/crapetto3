@@ -13,12 +13,11 @@ defmodule Crapetto3Web.HomeLive do
 
   @impl true
   def handle_event("create_game", _params, socket) do
-    IO.inspect(socket, label: "Socket Before Game Creation")
+    id = UUID.uuid4()
 
-    case GameSupervisor.create_game() do
-      {:ok, game} ->
-        IO.inspect(game, label: "New Game Created")
-        {:noreply, push_navigate(socket, to: ~p"/game/#{game.id}")}
+    case GameSupervisor.create_game(id) do
+      {:ok, id} ->
+        {:noreply, push_navigate(socket, to: ~p"/game/#{id}")}
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, "Erreur lors de la création du jeu")}
