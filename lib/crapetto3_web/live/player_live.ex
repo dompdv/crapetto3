@@ -77,8 +77,8 @@ defmodule Crapetto3Web.PlayerLive do
   @impl true
   def handle_event("start_game", _params, socket) do
     game_id = socket.assigns.game_id
-    %{game_state: updated_game, countdown: countdown} = GameServer.start_game(game_id)
-    {:noreply, assign(socket, game: updated_game, countdown: countdown)}
+    GameServer.start_game(game_id)
+    {:noreply, socket}
   end
 
   @impl true
@@ -87,7 +87,6 @@ defmodule Crapetto3Web.PlayerLive do
   end
 
   def handle_info({:countdown, countdown}, socket) do
-    Logger.info("Received countdown #{countdown}")
     {:noreply, assign(socket, :countdown, countdown)}
   end
 
@@ -120,11 +119,9 @@ defmodule Crapetto3Web.PlayerLive do
     <% end %>
 
 
-    <%= if GameServer.state(@game) == :round_pending do %>
-    Une nouvelle manche va bientôt démarrer. Tenez vous prêts !
-    {@countdown}
+    <%= if GameServer.state(@game) == :round_pending and @countdown do %>
+    <.countdown countdown={@countdown} />
     <% end %>
-
 
             </div>
           </div>

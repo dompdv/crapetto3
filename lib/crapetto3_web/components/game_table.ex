@@ -72,6 +72,31 @@ defmodule Crapetto3Web.GameTable do
     """
   end
 
+  def countdown(assigns) do
+    ~H"""
+    <div class="flex flex-col items-center justify-center py-8">
+      <div class="text-2xl font-medium text-gray-700 mb-4">
+        Une nouvelle manche va bientôt démarrer
+      </div>
+      <div class="text-6xl font-bold text-red-600 animate-pulse">
+        <%= @countdown %>
+      </div>
+      <div class="text-lg text-gray-600 mt-2">
+        Tenez-vous prêts !
+      </div>
+      <div class="mt-4">
+        <div class="w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div 
+            class="h-full bg-red-500 transition-all duration-1000 ease-linear"
+            style={"width: #{(6 - @countdown) * 20}%"}
+          >
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
   defp format_datetime(datetime) do
     datetime
     |> DateTime.truncate(:second)

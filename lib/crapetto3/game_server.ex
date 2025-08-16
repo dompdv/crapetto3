@@ -92,13 +92,15 @@ defmodule Crapetto3.GameServer do
   end
 
   def handle_call(:start_game, _from, %__MODULE__{game_state: game_state} = state) do
+    # Start the game
     updated_game_state = GameState.start_game(game_state)
     updated_state = %{state | game_state: updated_game_state, round_countdown: @round_countdown}
     schedule_round_countdown()
+    # Broadcast the new countdown value and then the new game state
+    broadcast_countdown(state, @round_countdown)
     broadcast(updated_state)
 
-    {:reply, %{game_state: updated_game_state, countdown: @round_countdown}, updated_state,
-     @timeout}
+    {:reply, :ok, updated_state, @timeout}
   end
 
   def handle_call(:get_game, _from, %__MODULE__{game_state: game_state} = state) do
