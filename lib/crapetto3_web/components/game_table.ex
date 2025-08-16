@@ -133,7 +133,7 @@ defmodule Crapetto3Web.GameTable do
                         <% end %>
                       </div>
                       <span class="text-xs mt-1 font-bold">
-                        {String.slice("AZERTY", serie_index, 1)}
+                        {String.slice("AZERTY", serie_index - 1, 1)}
                       </span>
                     </div>
                   <% end %>
