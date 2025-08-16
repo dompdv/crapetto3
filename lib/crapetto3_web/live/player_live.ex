@@ -81,6 +81,50 @@ defmodule Crapetto3Web.PlayerLive do
     {:noreply, socket}
   end
 
+  def handle_event("ligretto", _params, socket) do
+    case GameServer.play_ligretto(socket.assigns.game_id, socket.assigns.player_id) do
+      {:ok, updated_game} ->
+        {:noreply, assign(socket, :game, updated_game)}
+
+      {:error, _} ->
+        Logger.warning("impossible de jouer le ligretto")
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("show_three", _params, socket) do
+    updated_game = GameServer.show_three(socket.assigns.game_id, socket.assigns.player_id)
+    {:noreply, assign(socket, :game, updated_game)}
+  end
+
+  def handle_event("displayed", _params, socket) do
+    case GameServer.play_displayed(socket.assigns.game_id, socket.assigns.player_id) do
+      {:ok, updated_game} ->
+        {:noreply, assign(socket, :game, updated_game)}
+
+      {:error, _} ->
+        Logger.warning("impossible de jouer le displayed")
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("serie_" <> r, _params, socket) do
+    case Integer.parse(r) do
+      :error ->
+        {:noreply, socket}
+
+      {s, _} ->
+        case GameServer.play_serie(socket.assigns.game_id, socket.assigns.player_id, s) do
+          {:ok, updated_game} ->
+            {:noreply, assign(socket, :game, updated_game)}
+
+          {:error, _} ->
+            Logger.warning("impossible de jouer la serie")
+            {:noreply, socket}
+        end
+    end
+  end
+
   def handle_event(event, _unsigned_params, socket) do
     Logger.info("catchall #{inspect(event)}")
     {:noreply, socket}

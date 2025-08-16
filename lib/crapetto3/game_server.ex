@@ -33,9 +33,21 @@ defmodule Crapetto3.GameServer do
 
   # Delegated changing state functions
 
-  @delegated_functions [:add_player]
+  @delegated_functions [:add_player, :play_ligretto, :play_serie, :show_three, :play_displayed]
 
   def add_player(game_id, pseudo), do: call_delegated_function(game_id, :add_player, [pseudo])
+
+  def play_ligretto(game_id, player_id),
+    do: call_delegated_function(game_id, :play_ligretto, [player_id])
+
+  def play_serie(game_id, player_id, location),
+    do: call_delegated_function(game_id, :play_serie, [player_id, location])
+
+  def show_three(game_id, player_id),
+    do: call_delegated_function(game_id, :show_three, [player_id])
+
+  def play_displayed(game_id, player_id),
+    do: call_delegated_function(game_id, :play_displayed, [player_id])
 
   def start_game(game_id), do: GenServer.call(via_tuple(game_id), :start_game)
 
@@ -81,6 +93,11 @@ defmodule Crapetto3.GameServer do
 
       # Case of error management
       {:ok, updated_game_state, _} = result ->
+        updated_state = %{state | game_state: updated_game_state}
+        broadcast(updated_state, {function, parameters})
+        {:reply, result, updated_state, @timeout}
+
+      {:ok, updated_game_state} = result ->
         updated_state = %{state | game_state: updated_game_state}
         broadcast(updated_state, {function, parameters})
         {:reply, result, updated_state, @timeout}

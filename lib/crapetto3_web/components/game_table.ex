@@ -142,7 +142,7 @@ defmodule Crapetto3Web.GameTable do
 
                   <div class="flex flex-col items-center">
                     <!-- Ligretto pile -->
-                    <div class="w-16 h-24 border-2 border-red-300 rounded flex items-center justify-center bg-red-50">
+                    <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center bg-red-50">
                       <%= if length(current_player_deck.ligretto) > 0 do %>
                         <.card card={hd(current_player_deck.ligretto)} event="ligretto" />
                       <% else %>
@@ -159,7 +159,7 @@ defmodule Crapetto3Web.GameTable do
                     <!-- Displayed cards -->
                     <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center">
                       <%= if length(current_player_deck.displayed) > 0 do %>
-                        <.card card={hd(current_player_deck.displayed)} event="deck" />
+                        <.card card={hd(current_player_deck.displayed)} event="displayed" />
                       <% else %>
                         <span class="text-gray-400 text-xs">Vide</span>
                       <% end %>
@@ -172,7 +172,7 @@ defmodule Crapetto3Web.GameTable do
                     <!-- Displayed cards -->
                     <div
                       class="w-16 h-24 rounded flex bg-black items-center justify-center"
-                      phx-click="flip"
+                      phx-click="show_three"
                     >
                       <span class=" text-white text-xs">Retourne</span>
                     </div>
@@ -210,7 +210,7 @@ defmodule Crapetto3Web.GameTable do
 
                     <div class="flex flex-col items-center">
                       <!-- Ligretto -->
-                      <div class="w-6 h-8 border border-red-300 rounded flex items-center justify-center text-xs bg-red-50">
+                      <div class="w-6 h-8 border border-gray-300 rounded flex items-center justify-center text-xs bg-red-50">
                         <%= if length(player_deck.ligretto) > 0 do %>
                           <.card card={hd(player_deck.ligretto)} small={true} />
                         <% else %>

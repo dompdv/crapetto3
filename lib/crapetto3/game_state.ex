@@ -293,7 +293,6 @@ defmodule Crapetto3.GameState do
   ###### Game Actions #################################
 
   #### Plays
-  defp add_ok(r), do: {:ok, r}
 
   defp update_winning_move(%__MODULE__{} = game_state, false, _), do: game_state
 
@@ -333,7 +332,7 @@ defmodule Crapetto3.GameState do
     {displayed, deck} =
       if length(deck) == 0, do: {[], Enum.reverse(displayed)}, else: {displayed, deck}
 
-    # turn 3 cardds (or less if there is less than 3 cards in the deck)
+    # turn 3 cards (or less if there is less than 3 cards in the deck)
     {new_displayed, new_deck} =
       Enum.reduce(
         1..min(3, length(deck)),
@@ -349,6 +348,7 @@ defmodule Crapetto3.GameState do
       | deck: new_deck,
         displayed: new_displayed
     })
+    |> update_last_event()
   end
 
   # Vérifie si on peut jouer une carte quelque part
@@ -409,6 +409,7 @@ defmodule Crapetto3.GameState do
         new_game_state
         |> set_a_player_deck(player, new_player_deck)
         |> update_winning_move(r_ligretto == [], player)
+        |> update_last_event()
         |> add_ok()
 
       true ->
@@ -432,6 +433,7 @@ defmodule Crapetto3.GameState do
         new_game_state
         |> set_a_player_deck(player, new_player_deck)
         |> ligretto_to_series(player, location)
+        |> update_last_event()
         |> add_ok()
 
       true ->
@@ -454,6 +456,7 @@ defmodule Crapetto3.GameState do
 
           new_game_state
           |> set_a_player_deck(player, new_player_deck)
+          |> update_last_event()
           |> add_ok()
         else
           {:error, game_state}
@@ -676,4 +679,5 @@ defmodule Crapetto3.GameState do
   #### Utility functions
   defp delete_all(l, e), do: l |> Enum.uniq() |> List.delete(e)
   defp add_uniq(l, e), do: Enum.uniq([e | l])
+  defp add_ok(r), do: {:ok, r}
 end
