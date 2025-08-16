@@ -132,7 +132,9 @@ defmodule Crapetto3Web.GameTable do
                           <span class="text-gray-400 text-xs">Vide</span>
                         <% end %>
                       </div>
-                      <span class="text-xs mt-1 font-bold">{to_string([64 + serie_index])}</span>
+                      <span class="text-xs mt-1 font-bold">
+                        {String.slice("AZERTY", serie_index, 1)}
+                      </span>
                     </div>
                   <% end %>
 
