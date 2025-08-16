@@ -309,11 +309,11 @@ defmodule Crapetto3.GameState do
     }
   end
 
-  # defp update_winning_move(%__MODULE__{} = game_state, false, _), do: game_state
+  defp update_winning_move(%__MODULE__{} = game_state, false, _), do: game_state
 
   defp update_winning_move(
          %__MODULE__{rounds_history: rounds_history} = game_state,
-         _,
+         true,
          _player
        ) do
     score_update = compute_scores_for_round(game_state)
@@ -323,6 +323,7 @@ defmodule Crapetto3.GameState do
       |> set_state(:round_over)
       |> set_rounds_history(rounds_history ++ [score_update])
       |> set_overall_winner(score_update.current_global_winner)
+      |> set_players_scores(score_update.current_scores)
       |> update_last_event()
 
     if match_over?(updated_game_state),
@@ -413,21 +414,14 @@ defmodule Crapetto3.GameState do
       |> Map.new()
 
     # update player scores
-    last_play_score =
-      for p <- players do
-        {p, count_stacks[p] - 2 * ligrettos[p]}
-      end
-      |> Map.new()
+    last_play_score = for p <- players, into: %{}, do: {p, count_stacks[p] - 2 * ligrettos[p]}
 
     # current_global_winner
     sorted_players = Enum.sort(Enum.to_list(last_play_score), fn {_, x}, {_, y} -> x >= y end)
     {round_winner, _} = hd(sorted_players)
 
     new_player_scores =
-      for p <- players do
-        {p, last_play_score[p] + players_scores[p]}
-      end
-      |> Map.new()
+      for p <- players, into: %{}, do: {p, last_play_score[p] + players_scores[p]}
 
     # current_global_winner
     sorted_players = Enum.sort(Enum.to_list(new_player_scores), fn {_, x}, {_, y} -> x >= y end)
