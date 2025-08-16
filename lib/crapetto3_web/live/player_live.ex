@@ -31,6 +31,7 @@ defmodule Crapetto3Web.PlayerLive do
           |> assign(:game_id, game_id)
           |> assign(:player_id, player_id)
           |> assign(:current_player, current_player)
+          |> assign(:countdown, nil)
 
         {:ok, socket}
       end
@@ -76,8 +77,8 @@ defmodule Crapetto3Web.PlayerLive do
   @impl true
   def handle_event("start_game", _params, socket) do
     game_id = socket.assigns.game_id
-    updated_game = GameServer.start_game(game_id)
-    {:noreply, assign(socket, :game, updated_game)}
+    %{game_state: updated_game, countdown: countdown} = GameServer.start_game(game_id)
+    {:noreply, assign(socket, :game, updated_game, :countdown: countdown)}
   end
 
   @impl true
