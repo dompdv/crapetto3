@@ -18,7 +18,7 @@ defmodule Crapetto3Web.GameLive do
         Phoenix.PubSub.subscribe(Crapetto3.PubSub, "game:#{game_id}")
       end
 
-      socket = socket |> assign(game: game, game_id: game_id)
+      socket = socket |> assign(game: game, game_id: game_id, countdown: nil)
 
       {:ok, socket}
     else
@@ -53,6 +53,10 @@ defmodule Crapetto3Web.GameLive do
     {:noreply, assign(socket, :game, game)}
   end
 
+  def handle_info({:countdown, countdown}, socket) do
+    {:noreply, assign(socket, :countdown, countdown)}
+  end
+
   def handle_info(msg, socket) do
     Logger.info("handle_info Catch_all #{inspect(msg)}")
     {:noreply, socket}
@@ -81,8 +85,43 @@ defmodule Crapetto3Web.GameLive do
             <.join_form game_id={@game_id} game={@game} />
           <% end %>
 
+          <%= if GameServer.state(@game) == :round_pending and @countdown do %>
+            <.countdown countdown={@countdown} />
+          <% end %>
+
           <%= if GameServer.state(@game) == :round_playing do %>
             <.game game={@game} current_player={nil} n_series={@game.series} />
+          <% end %>
+
+          <%= if GameServer.state(@game) == :round_playing do %>
+            <.game
+              game={@game}
+              current_player={nil}
+              n_series={@game.series}
+              match_stats={GameServer.match_stats(@game)}
+            />
+          <% end %>
+
+          <%= if GameServer.state(@game) == :round_over do %>
+            <.score_table
+              game={@game}
+              current_player={nil}
+              n_series={@game.series}
+              match_stats={GameServer.match_stats(@game)}
+            />
+          <% end %>
+          <%= if GameServer.state(@game) == :over do %>
+            <div class="mt-6 text-center">
+              <button class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                Partie terminée !!
+              </button>
+            </div>
+
+            <.score_table
+              game={@game}
+              n_series={@game.series}
+              match_stats={GameServer.match_stats(@game)}
+            />
           <% end %>
         </div>
       </div>

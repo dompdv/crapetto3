@@ -3,7 +3,8 @@ defmodule Crapetto3.GameServer do
   GenServer that manages a single game_state instance.
   """
 
-  use GenServer
+  # use restart: :transient to keep the DynamicSupervisor from restarting the process in the case of a normal exit
+  use GenServer, restart: :transient
   alias Crapetto3.GameState
   require Logger
 
@@ -11,7 +12,7 @@ defmodule Crapetto3.GameServer do
 
   @timeout :timer.hours(1)
   @inactivity_check_interval :timer.minutes(1)
-  @inactivity_timeout :timer.hours(1)
+  @inactivity_timeout :timer.minutes(20)
   @round_countdown 3
 
   # Client API
@@ -73,7 +74,7 @@ defmodule Crapetto3.GameServer do
   # Match stats
   defdelegate match_stats(game_state), to: GameState
   # Can start ?
-  def can_start?(game_state), do: player_count(game_state) > 0
+  def can_start?(game_state), do: player_count(game_state) > 1
 
   # Last event date
   defdelegate last_event(game_state), to: GameState
@@ -183,6 +184,7 @@ defmodule Crapetto3.GameServer do
     time_since_last_event = DateTime.diff(current_time, game_state.last_event, :millisecond)
 
     if time_since_last_event > @inactivity_timeout do
+      Logger.info("Ending Gamge #{game_state.id} for inactivity")
       {:stop, :normal, state}
     else
       schedule_inactivity_check()

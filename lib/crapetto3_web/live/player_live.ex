@@ -176,6 +176,7 @@ defmodule Crapetto3Web.PlayerLive do
               />
             </div>
           </div>
+
           <%= if GameServer.state(@game) == :joining do %>
             <.game_table game_id={@game_id} game={@game} />
             <%= if GameServer.can_start?(@game) do %>
@@ -193,6 +194,7 @@ defmodule Crapetto3Web.PlayerLive do
           <%= if GameServer.state(@game) == :round_pending and @countdown do %>
             <.countdown countdown={@countdown} />
           <% end %>
+
           <%= if GameServer.state(@game) == :round_playing do %>
             <.game
               game={@game}
@@ -201,6 +203,7 @@ defmodule Crapetto3Web.PlayerLive do
               match_stats={GameServer.match_stats(@game)}
             />
           <% end %>
+
           <%= if GameServer.state(@game) == :round_over do %>
             <.score_table
               game={@game}
@@ -217,6 +220,20 @@ defmodule Crapetto3Web.PlayerLive do
                 Démarrer la Prochaine Manche
               </button>
             </div>
+          <% end %>
+          <%= if GameServer.state(@game) == :over do %>
+            <div class="mt-6 text-center">
+              <button class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                Partie terminée !!
+              </button>
+            </div>
+
+            <.score_table
+              game={@game}
+              current_player={@current_player}
+              n_series={@game.series}
+              match_stats={GameServer.match_stats(@game)}
+            />
           <% end %>
         </div>
       </div>
