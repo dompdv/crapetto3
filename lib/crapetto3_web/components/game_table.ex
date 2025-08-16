@@ -5,16 +5,12 @@ defmodule Crapetto3Web.GameTable do
 
   def game_table(assigns) do
     ~H"""
-    <div class="bg-gray-50">
       <div class="max-w-4xl mx-auto px-4">
-        <div class="bg-white rounded-md shadow-md p-1">
-
           <!-- Player slots -->
-          <div class="mb-8">
-            <h2 class="text-xl font-semibold mb-4">Joueurs (<%= GameServer.player_count(@game) %>/4)</h2>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <div class="mb-2">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-2">
               <%= for i <- 1..4 do %>
-                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-2 text-center">
                   <%= if player = Enum.at(GameServer.players(@game), i-1) do %>
                     <div class="bg-blue-100 rounded-lg p-3">
                       <div class="font-medium text-blue-800"><%= player.pseudo %></div>
@@ -29,15 +25,10 @@ defmodule Crapetto3Web.GameTable do
               <% end %>
             </div>
           </div>
-
-
-          <!-- Game info -->
-          <div class="text-center text-sm text-gray-500">
+          <div class="text-center text-xs text-gray-500">
             <p>Dernière mise à jour: <%= format_datetime(@game.last_event) %></p>
           </div>
         </div>
-      </div>
-    </div>
     """
   end
 
@@ -49,10 +40,13 @@ defmodule Crapetto3Web.GameTable do
         phx-hook="CopyToClipboard"
         data-text={url(Crapetto3Web.Endpoint, ~p"/game/#{@game_id}")}
       >
-        Copier le lien d'invitation
+      <div         class="flex flex-row gap-2 items-center">
+
+       Lien d'invitation <span class="hero-clipboard w-4 h-4 mr-2"/>
+       </div>
       </.button>
       <div id="copy-success-message" class="hidden text-green-600 text-sm mt-2 font-medium">
-        ✓ Lien copié dans le presse-papier !
+        Copié dans le presse-papier !
       </div>
     </div>
     """
@@ -61,23 +55,19 @@ defmodule Crapetto3Web.GameTable do
   def join_form(assigns) do
     ~H"""
     <!-- Join form (only if game has room and is pending) -->
-    <div class="bg-gray-50">
       <div class="max-w-4xl mx-auto px-4">
-        <div class="bg-white rounded-md shadow-md p-1">
-        <h3 class="text-lg font-semibold mb-1 text-center">Rejoindre la partie</h3>
         <form phx-submit="join_game" class="space-y-4">
           <.input
             name="pseudo"
-            label="Votre pseudo"
             placeholder="Entrez votre pseudo"
             value=""
             required
           />
           <.button type="submit" class="w-full">
-            Rejoindre
+            Rejoindre la partie
           </.button>
         </form>
-    </div></div></div>
+        </div>
 
     """
   end

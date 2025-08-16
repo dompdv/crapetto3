@@ -12,8 +12,7 @@ defmodule Crapetto3.GameServer do
   @timeout :timer.hours(1)
   @inactivity_check_interval :timer.minutes(1)
   @inactivity_timeout :timer.hours(1)
-  @round_countdown 5
-
+  @round_countdown 8
 
   # Client API
 
@@ -28,11 +27,9 @@ defmodule Crapetto3.GameServer do
     end
   end
 
-  def get_game(game_id), do:
-    GenServer.call(via_tuple(game_id), :get_game)
+  def get_game(game_id), do: GenServer.call(via_tuple(game_id), :get_game)
 
-      def round_countdown(game_id), do:
-    GenServer.call(via_tuple(game_id), :round_countdown)
+  def round_countdown(game_id), do: GenServer.call(via_tuple(game_id), :round_countdown)
 
   # Delegated changing state functions
 
@@ -40,8 +37,7 @@ defmodule Crapetto3.GameServer do
 
   def add_player(game_id, pseudo), do: call_delegated_function(game_id, :add_player, [pseudo])
 
-
-  def start_game(game_id), do:  GenServer.call(via_tuple(game_id), :start_game)
+  def start_game(game_id), do: GenServer.call(via_tuple(game_id), :start_game)
 
   # list of players
   defdelegate players(game_state), to: GameState
@@ -63,16 +59,19 @@ defmodule Crapetto3.GameServer do
   @impl true
   def init(game_id) do
     schedule_inactivity_check()
-    game_state = GameState.new(game_id)
-    state = %__MODULE__{game_state: game_state}
-    broadcast(game_state)
+    state = %__MODULE__{game_state: GameState.new(game_id)}
+    broadcast(state)
     {:ok, state, @timeout}
   end
 
   #### Handle Call
   @impl true
   # Handle delegated functions
-  def handle_call({:delegated_function, function, parameters}, _from, %__MODULE__{game_state: game_state} = state) do
+  def handle_call(
+        {:delegated_function, function, parameters},
+        _from,
+        %__MODULE__{game_state: game_state} = state
+      ) do
     case apply(GameState, function, [game_state | parameters]) do
       # Case of error management
       {:error, _} = error ->
@@ -81,27 +80,31 @@ defmodule Crapetto3.GameServer do
       # Case of error management
       {:ok, updated_game_state, _} = result ->
         updated_state = %{state | game_state: updated_game_state}
-        broadcast(updated_game_state, {function, parameters})
+        broadcast(updated_state, {function, parameters})
         {:reply, result, updated_state, @timeout}
 
       # No error management, the function in GameState always return a %GameState{}
       updated_game_state ->
         updated_state = %{state | game_state: updated_game_state}
-        broadcast(updated_game_state, {function, parameters})
+        broadcast(updated_state, {function, parameters})
         {:reply, updated_game_state, updated_state, @timeout}
     end
   end
 
   def handle_call(:start_game, _from, %__MODULE__{game_state: game_state} = state) do
-    update_game_state = GameState.start_game(game_state)
+    updated_game_state = GameState.start_game(game_state)
     updated_state = %{state | game_state: updated_game_state, round_countdown: @round_countdown}
     schedule_round_countdown()
-    {:reply, %{game_state: update_game_state, countdown: @round_countdown, updated_state, @timeout}
+    broadcast(updated_state)
+
+    {:reply, %{game_state: updated_game_state, countdown: @round_countdown}, updated_state,
+     @timeout}
   end
 
   def handle_call(:get_game, _from, %__MODULE__{game_state: game_state} = state) do
     {:reply, game_state, state, @timeout}
   end
+
   def handle_call(:round_countdown, _from, %__MODULE__{round_countdown: round_countdown} = state) do
     {:reply, round_countdown, state, @timeout}
   end
@@ -123,19 +126,23 @@ defmodule Crapetto3.GameServer do
     end
   end
 
-  def handle_info(:round_countdown, %__MODULE__{game_state: game_state, round_countdown: countdown} = state) do
+  def handle_info(
+        :round_countdown,
+        %__MODULE__{game_state: _game_state, round_countdown: countdown} = state
+      ) do
     new_countdown = countdown - 1
-    if newcountdown > 0 do
-      broadcast_countdown(game_state, new_countdown)
+    Logger.info("countdown #{new_countdown}")
+
+    if new_countdown > 0 do
+      broadcast_countdown(state, new_countdown)
       schedule_round_countdown()
-       {:noreply, %{state|round_countdown: new_countdown} , @timeout}
+      {:noreply, %{state | round_countdown: new_countdown}, @timeout}
     else
-       {:noreply, %{state|round_countdown: new_countdown} , @timeout}
+      {:noreply, %{state | round_countdown: new_countdown}, @timeout}
     end
   end
 
-
-  def handle_info(msg, state) do
+  def handle_info(_msg, state) do
     Logger.info("handle_info catchall")
     {:noreply, state}
   end
@@ -148,6 +155,7 @@ defmodule Crapetto3.GameServer do
   defp schedule_inactivity_check do
     Process.send_after(self(), :inactivity_check, @inactivity_check_interval)
   end
+
   defp schedule_round_countdown do
     Process.send_after(self(), :round_countdown, 1000)
   end
@@ -158,15 +166,17 @@ defmodule Crapetto3.GameServer do
   end
 
   ## Broadcast utility functions
-  defp broadcast_countdown(game_state, countdown) do
+  defp broadcast_countdown(%__MODULE__{game_state: game_state}, countdown) do
     Phoenix.PubSub.broadcast(
       Crapetto3.PubSub,
       "game:#{game_state.id}",
       {:countdown, countdown}
     )
   end
-  def broadcast(game_state), do: broadcast(game_state, nil)
-  def broadcast(game_state, _message) do
+
+  def broadcast(state), do: broadcast(state, nil)
+
+  def broadcast(%__MODULE__{game_state: game_state}, _message) do
     Phoenix.PubSub.broadcast(
       Crapetto3.PubSub,
       "game:#{game_state.id}",

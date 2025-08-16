@@ -67,7 +67,10 @@ defmodule Crapetto3.GameState do
 
   # Player management
   def add_player(%__MODULE__{players: players} = game, pseudo) when length(players) < 4 do
-    available_pseudo = Enum.all?(players, fn player -> player.pseudo != pseudo end)
+    available_pseudo =
+      Enum.all?(players, fn player ->
+        String.downcase(player.pseudo) != String.downcase(pseudo)
+      end)
 
     if available_pseudo do
       player = Player.new(pseudo)
