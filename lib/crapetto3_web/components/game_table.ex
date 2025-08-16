@@ -98,7 +98,7 @@ defmodule Crapetto3Web.GameTable do
         <!-- Central stacks grid -->
         <div class="mb-8">
           <div class="grid grid-cols-4 gap-2 max-w-md mx-auto">
-            <%= for stack_id <- 1..12 do %>
+            <%= for stack_id <- 1..16 do %>
               <div class="flex flex-col items-center">
                 <div class="w-24 h-36 border-2 border-gray-300 rounded flex items-center justify-center">
                   <%= if stack = Map.get(GameServer.stacks(@game), stack_id) do %>
@@ -121,10 +121,6 @@ defmodule Crapetto3Web.GameTable do
           <div class="bottom-4 left-4 right-80">
             <%= if current_player_deck = GameServer.get_player_deck(@game, @current_player.id) do %>
               <div class="bg-blue-50 p-4 rounded-md border-2 border-blue-200 flex flex-col items-center">
-                <h3 class="text-lg font-medium mb-4 text-center">
-                  {@current_player.pseudo}
-                </h3>
-
                 <div class="flex flex-row gap-2">
                   <%= for serie_index <- 1..GameServer.series(@game) do %>
                     <!-- Series slots -->
@@ -136,7 +132,7 @@ defmodule Crapetto3Web.GameTable do
                           <span class="text-gray-400 text-xs">Vide</span>
                         <% end %>
                       </div>
-                      <span class="text-xs mt-1 font-bold">{serie_index}</span>
+                      <span class="text-xs mt-1 font-bold">{to_string([64 + serie_index])}</span>
                     </div>
                   <% end %>
 
@@ -149,7 +145,7 @@ defmodule Crapetto3Web.GameTable do
                         <span class="text-gray-400 text-xs">Vide</span>
                       <% end %>
                     </div>
-                    <span class="text-xs mt-1 font-bold">8</span>
+                    <span class="text-xs mt-1 font-bold">I</span>
                     <span class="text-xs mt-1 font-bold">
                       Ligretto ({length(current_player_deck.ligretto)})
                     </span>
@@ -164,7 +160,7 @@ defmodule Crapetto3Web.GameTable do
                         <span class="text-gray-400 text-xs">Vide</span>
                       <% end %>
                     </div>
-                    <span class="text-xs mt-1 font-bold">9</span>
+                    <span class="text-xs mt-1 font-bold">O</span>
                     <span class="text-xs mt-1 font-bold">Deck</span>
                   </div>
 
@@ -176,7 +172,7 @@ defmodule Crapetto3Web.GameTable do
                     >
                       <span class=" text-white text-xs">Retourne</span>
                     </div>
-                    <span class="text-xs mt-1 font-bold">0</span>
+                    <span class="text-xs mt-1 font-bold">P</span>
                     <span class="text-xs mt-1 font-bold"></span>
                   </div>
 

@@ -8,6 +8,16 @@ defmodule Crapetto3Web.PlayerLive do
   import Crapetto3Web.GameTable
   require Logger
 
+  @key_to_event %{
+    "I" => "ligretto",
+    "O" => "displayed",
+    "P" => "show_three",
+    "A" => "serie_1",
+    "Z" => "serie_2",
+    "E" => "serie_3",
+    "R" => "serie_4",
+    "T" => "serie_5"
+  }
   @impl true
   def mount(%{"game_id" => game_id, "player_id" => player_id}, _session, socket) do
     if GameServer.game_exists?(game_id) do
@@ -132,6 +142,16 @@ defmodule Crapetto3Web.PlayerLive do
     {:noreply, assign(socket, :game, updated_game)}
   end
 
+  def handle_event("key_press", %{"key" => key}, socket) do
+    case Map.get(@key_to_event, String.upcase(key), nil) do
+      nil ->
+        {:noreply, socket}
+
+      event ->
+        handle_event(event, %{}, socket)
+    end
+  end
+
   def handle_event("start_next_round", _params, socket) do
     GameServer.start_another_round(socket.assigns.game_id)
     {:noreply, socket}
@@ -159,82 +179,84 @@ defmodule Crapetto3Web.PlayerLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <a href="/" class="px-4 text-blue-800 text-xl font-bold">Crapetto</a>
-    <div class="bg-gray-50">
-      <div class="max-w-6xl mx-auto px-4">
-        <div class="bg-white rounded-md shadow-md text-2xl font-bold text-center  p-2">
-          <div class="flex flex-row">
-            <div class="grow">
-              <span class="text-green-800">{@current_player.pseudo}</span>
-              - Jeu {@game_id |> String.slice(0, 8)}
+    <div {if GameServer.state(@game) == :round_playing, do: [{"phx-window-keydown", "key_press"}], else: []}>
+      <a href="/" class="px-4 text-blue-800 text-xl font-bold">Crapetto</a>
+      <div class="bg-gray-50">
+        <div class="max-w-6xl mx-auto px-4">
+          <div class="bg-white rounded-md shadow-md text-2xl font-bold text-center  p-2">
+            <div class="flex flex-row">
+              <div class="grow">
+                <span class="text-green-800">{@current_player.pseudo}</span>
+                - Jeu {@game_id |> String.slice(0, 8)}
+              </div>
+              <div class="grow">
+                <.invite_link
+                  game_id={@game_id}
+                  game_state={GameServer.state(@game)}
+                  player_count={GameServer.player_count(@game)}
+                />
+              </div>
             </div>
-            <div class="grow">
-              <.invite_link
-                game_id={@game_id}
-                game_state={GameServer.state(@game)}
-                player_count={GameServer.player_count(@game)}
-              />
-            </div>
-          </div>
 
-          <%= if GameServer.state(@game) == :joining do %>
-            <.game_table game_id={@game_id} game={@game} />
-            <%= if GameServer.can_start?(@game) do %>
-              <div class=" flex flex-row">
+            <%= if GameServer.state(@game) == :joining do %>
+              <.game_table game_id={@game_id} game={@game} />
+              <%= if GameServer.can_start?(@game) do %>
+                <div class=" flex flex-row">
+                  <button
+                    class="grow bg-red-800 text-white font-bold text-lg p-2 m-2 rounded-md"
+                    phx-click="start_game"
+                  >
+                    Démarrez le jeu
+                  </button>
+                </div>
+              <% end %>
+            <% end %>
+
+            <%= if GameServer.state(@game) == :round_pending and @countdown do %>
+              <.countdown countdown={@countdown} />
+            <% end %>
+
+            <%= if GameServer.state(@game) == :round_playing do %>
+              <.game
+                game={@game}
+                current_player={@current_player}
+                n_series={@game.series}
+                match_stats={GameServer.match_stats(@game)}
+              />
+            <% end %>
+
+            <%= if GameServer.state(@game) == :round_over do %>
+              <.score_table
+                game={@game}
+                current_player={@current_player}
+                n_series={@game.series}
+                match_stats={GameServer.match_stats(@game)}
+              />
+              <!-- Next Round Button -->
+              <div class="mt-6 text-center">
                 <button
-                  class="grow bg-red-800 text-white font-bold text-lg p-2 m-2 rounded-md"
-                  phx-click="start_game"
+                  class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+                  phx-click="start_next_round"
                 >
-                  Démarrez le jeu
+                  Démarrer la Prochaine Manche
                 </button>
               </div>
             <% end %>
-          <% end %>
+            <%= if GameServer.state(@game) == :over do %>
+              <div class="mt-6 text-center">
+                <button class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                  Partie terminée !!
+                </button>
+              </div>
 
-          <%= if GameServer.state(@game) == :round_pending and @countdown do %>
-            <.countdown countdown={@countdown} />
-          <% end %>
-
-          <%= if GameServer.state(@game) == :round_playing do %>
-            <.game
-              game={@game}
-              current_player={@current_player}
-              n_series={@game.series}
-              match_stats={GameServer.match_stats(@game)}
-            />
-          <% end %>
-
-          <%= if GameServer.state(@game) == :round_over do %>
-            <.score_table
-              game={@game}
-              current_player={@current_player}
-              n_series={@game.series}
-              match_stats={GameServer.match_stats(@game)}
-            />
-            <!-- Next Round Button -->
-            <div class="mt-6 text-center">
-              <button
-                class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
-                phx-click="start_next_round"
-              >
-                Démarrer la Prochaine Manche
-              </button>
-            </div>
-          <% end %>
-          <%= if GameServer.state(@game) == :over do %>
-            <div class="mt-6 text-center">
-              <button class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
-                Partie terminée !!
-              </button>
-            </div>
-
-            <.score_table
-              game={@game}
-              current_player={@current_player}
-              n_series={@game.series}
-              match_stats={GameServer.match_stats(@game)}
-            />
-          <% end %>
+              <.score_table
+                game={@game}
+                current_player={@current_player}
+                n_series={@game.series}
+                match_stats={GameServer.match_stats(@game)}
+              />
+            <% end %>
+          </div>
         </div>
       </div>
     </div>

@@ -227,25 +227,29 @@ defmodule Crapetto3.GameState do
   end
 
   def play_serie(%__MODULE__{} = game_state, player, location) do
-    %{series: %{^location => serie} = series} =
-      player_deck = get_player_deck(game_state, player)
+    if location < 1 or location > game_state.series do
+      {:error, game_state}
+    else
+      %{series: %{^location => serie} = series} =
+        player_deck = get_player_deck(game_state, player)
 
-    cond do
-      serie == nil ->
-        {:error, game_state}
+      cond do
+        serie == nil ->
+          {:error, game_state}
 
-      playable?(game_state, serie) ->
-        new_game_state = play_on_stack(game_state, serie)
-        new_player_deck = %{player_deck | series: Map.put(series, location, nil)}
+        playable?(game_state, serie) ->
+          new_game_state = play_on_stack(game_state, serie)
+          new_player_deck = %{player_deck | series: Map.put(series, location, nil)}
 
-        new_game_state
-        |> set_a_player_deck(player, new_player_deck)
-        |> ligretto_to_series(player, location)
-        |> update_last_event()
-        |> add_ok()
+          new_game_state
+          |> set_a_player_deck(player, new_player_deck)
+          |> ligretto_to_series(player, location)
+          |> update_last_event()
+          |> add_ok()
 
-      true ->
-        {:error, game_state}
+        true ->
+          {:error, game_state}
+      end
     end
   end
 
