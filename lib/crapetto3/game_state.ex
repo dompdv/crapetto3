@@ -18,6 +18,8 @@ defmodule Crapetto3.GameState do
     overall_winner: nil,
     # Number of players
     player_count: 0,
+    # List of the player struct (id and pseudo)
+    players_full: [],
     # List of the ids of the players
     players: [],
     # Deck of the player %{id_player => player_deck}
@@ -66,15 +68,16 @@ defmodule Crapetto3.GameState do
   end
 
   # Player management
-  def add_player(%__MODULE__{players: players} = game, pseudo) when length(players) < 4 do
+  def add_player(%__MODULE__{players: players, players_full: players_full} = game, pseudo)
+      when length(players) < 4 do
     available_pseudo =
-      Enum.all?(players, fn player ->
+      Enum.all?(players_full, fn player ->
         String.downcase(player.pseudo) != String.downcase(pseudo)
       end)
 
     if available_pseudo do
       player = Player.new(pseudo)
-      updated_game = game |> set_players([player | game.players]) |> update_last_event()
+      updated_game = game |> set_players([player | players_full]) |> update_last_event()
 
       {:ok, updated_game, player}
     else
@@ -97,7 +100,7 @@ defmodule Crapetto3.GameState do
   ### Getters
   def id(%__MODULE__{state: id}), do: id
   def state(%__MODULE__{state: state}), do: state
-  def players(%__MODULE__{players: players}), do: players
+  def players(%__MODULE__{players_full: players}), do: players
   def last_event(%__MODULE__{players: last_event}), do: last_event
 
   ############ Game and Round Management Functions
@@ -115,7 +118,6 @@ defmodule Crapetto3.GameState do
   def start_new_round(%__MODULE__{} = game_state) do
     game_state
     |> set_state(:round_playing)
-    |> reset_round_specific_state()
     |> initialize_series()
     |> initialize_players_decks()
     |> initialize_stacks()
@@ -198,18 +200,6 @@ defmodule Crapetto3.GameState do
 
   # Private helper functions for round management
 
-  defp reset_round_specific_state(%__MODULE__{} = game_state) do
-    %__MODULE__{
-      game_state
-      | players_decks: %{},
-        stacks: %{},
-        stuck_players: [],
-        players_lock: %{},
-        last_stack_played: nil,
-        winner: nil
-    }
-  end
-
   defp add_round_to_history(%__MODULE__{} = game_state, round_winner) do
     game_state
     |> set_round_winners([round_winner | game_state.round_winners])
@@ -224,7 +214,7 @@ defmodule Crapetto3.GameState do
 
   ############ New game and round nitialization
   defp initialize_scores(%__MODULE__{} = game_state) do
-    init_scores = for x <- game_state.players, into: %{}, do: {x.id, 0}
+    init_scores = for x <- game_state.players, into: %{}, do: {x, 0}
     set_players_scores(game_state, init_scores)
   end
 
@@ -618,7 +608,12 @@ defmodule Crapetto3.GameState do
   end
 
   defp set_players(%__MODULE__{} = game_state, players) do
-    %__MODULE__{game_state | players: players, player_count: length(players)}
+    %__MODULE__{
+      game_state
+      | players: for(p <- players, do: p.id),
+        players_full: players,
+        player_count: length(players)
+    }
   end
 
   def get_a_player_deck(%__MODULE__{} = game_state, player) do

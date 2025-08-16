@@ -15,10 +15,10 @@ defmodule Crapetto3Web.CoreComponents do
     ~H"""
     <div class="fixed top-2 right-2 z-50 w-80 sm:w-96 flex flex-col gap-3 items-end">
       <.flash :if={msg = Phoenix.Flash.get(@flash, :info)} kind={:info} title="Info!">
-        <%= msg %>
+        {msg}
       </.flash>
       <.flash :if={msg = Phoenix.Flash.get(@flash, :error)} kind={:error} title="Error!">
-        <%= msg %>
+        {msg}
       </.flash>
     </div>
     """
@@ -46,9 +46,9 @@ defmodule Crapetto3Web.CoreComponents do
       class="fixed top-2 right-2 z-50 mr-2 w-80 sm:w-96 px-3 py-4 md:px-4 rounded-lg bg-emerald-50 text-emerald-800 ring-1 ring-emerald-500 p-3 shadow-md shadow-zinc-900/5 ring-zinc-900/5"
     >
       <p :if={@title} class="flex items-center gap-1.5 text-sm font-semibold leading-6">
-        <%= @title %>
+        {@title}
       </p>
-      <p class="mt-2 text-sm leading-5"><%= render_slot(@inner_block) %></p>
+      <p class="mt-2 text-sm leading-5">{render_slot(@inner_block)}</p>
     </div>
 
     <div
@@ -59,9 +59,9 @@ defmodule Crapetto3Web.CoreComponents do
       class="fixed top-2 right-2 z-50 mr-2 w-80 sm:w-96 px-3 py-4 md:px-4 rounded-lg bg-rose-50 text-rose-900 shadow-md ring-1 ring-rose-500 p-3 shadow-zinc-900/5 ring-zinc-900/5"
     >
       <p :if={@title} class="flex items-center gap-1.5 text-sm font-semibold leading-6">
-        <%= @title %>
+        {@title}
       </p>
-      <p class="mt-2 text-sm leading-5"><%= render_slot(@inner_block) %></p>
+      <p class="mt-2 text-sm leading-5">{render_slot(@inner_block)}</p>
     </div>
     """
   end
@@ -86,7 +86,7 @@ defmodule Crapetto3Web.CoreComponents do
       ]}
       {@rest}
     >
-      <%= render_slot(@inner_block) %>
+      {render_slot(@inner_block)}
     </button>
     """
   end
@@ -119,7 +119,7 @@ defmodule Crapetto3Web.CoreComponents do
   def input(assigns) do
     ~H"""
     <div>
-      <.label :if={@label} for={@id}><%= @label %></.label>
+      <.label :if={@label} for={@id}>{@label}</.label>
       <input
         type={@type}
         name={@name}
@@ -142,7 +142,7 @@ defmodule Crapetto3Web.CoreComponents do
   def label(assigns) do
     ~H"""
     <label for={@for} class="block text-sm font-semibold leading-6 text-zinc-800">
-      <%= render_slot(@inner_block) %>
+      {render_slot(@inner_block)}
     </label>
     """
   end
@@ -164,9 +164,9 @@ defmodule Crapetto3Web.CoreComponents do
     ~H"""
     <.form :let={f} for={@for} as={@as} {@rest}>
       <div class="space-y-4">
-        <%= render_slot(@inner_block, f) %>
+        {render_slot(@inner_block, f)}
         <div :for={action <- @actions} class="flex items-center gap-4">
-          <%= render_slot(action, f) %>
+          {render_slot(action, f)}
         </div>
       </div>
     </.form>

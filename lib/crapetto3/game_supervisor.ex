@@ -17,6 +17,14 @@ defmodule Crapetto3.GameSupervisor do
     end
   end
 
+  def list_game_ids do
+    DynamicSupervisor.which_children(__MODULE__)
+    |> Enum.filter(fn {_id, pid, _type, _modules} -> pid != :undefined end)
+    |> Enum.map(fn {_id, pid, _type, _modules} ->
+      GenServer.call(pid, :get_game_id)
+    end)
+  end
+
   @impl true
   def init(_init_arg) do
     DynamicSupervisor.init(strategy: :one_for_one)

@@ -98,35 +98,43 @@ defmodule Crapetto3Web.PlayerLive do
   @impl true
   def render(assigns) do
     ~H"""
-        <a href="/" class="px-4 text-blue-800 text-xl font-bold">Crapetto</a>
-        <div class="bg-gray-50">
-          <div class="max-w-4xl mx-auto px-4">
-            <div class="bg-white rounded-md shadow-md text-2xl font-bold text-center  p-2">
-            <div class="flex flex-row">
-              <div class="grow"><span class="text-green-800">{@current_player.pseudo}</span> - Jeu <%= @game_id |> String.slice(0, 8) %> </div>
-              <div class="grow"><.invite_link game_id={@game_id} game_state={GameServer.state(@game)} player_count={GameServer.player_count(@game)} /></div>
+    <a href="/" class="px-4 text-blue-800 text-xl font-bold">Crapetto</a>
+    <div class="bg-gray-50">
+      <div class="max-w-4xl mx-auto px-4">
+        <div class="bg-white rounded-md shadow-md text-2xl font-bold text-center  p-2">
+          <div class="flex flex-row">
+            <div class="grow">
+              <span class="text-green-800">{@current_player.pseudo}</span>
+              - Jeu {@game_id |> String.slice(0, 8)}
             </div>
-
-
-
-    <%= if GameServer.state(@game) == :joining do %>
-    <.game_table game_id={@game_id} game={@game}/>
-    <%= if GameServer.can_start?(@game) do %>
-     <div class=" flex flex-row">
-            <button class="grow bg-red-800 text-white font-bold text-lg p-2 m-2 rounded-md" phx-click="start_game" >Démarrez le jeu</button>
-            </div>
-    <% end %>
-    <% end %>
-
-
-    <%= if GameServer.state(@game) == :round_pending and @countdown do %>
-    <.countdown countdown={@countdown} />
-    <% end %>
-
+            <div class="grow">
+              <.invite_link
+                game_id={@game_id}
+                game_state={GameServer.state(@game)}
+                player_count={GameServer.player_count(@game)}
+              />
             </div>
           </div>
-        </div>
+          <%= if GameServer.state(@game) == :joining do %>
+            <.game_table game_id={@game_id} game={@game} />
+            <%= if GameServer.can_start?(@game) do %>
+              <div class=" flex flex-row">
+                <button
+                  class="grow bg-red-800 text-white font-bold text-lg p-2 m-2 rounded-md"
+                  phx-click="start_game"
+                >
+                  Démarrez le jeu
+                </button>
+              </div>
+            <% end %>
+          <% end %>
 
+          <%= if GameServer.state(@game) == :round_pending and @countdown do %>
+            <.countdown countdown={@countdown} />
+          <% end %>
+        </div>
+      </div>
+    </div>
     """
   end
 
