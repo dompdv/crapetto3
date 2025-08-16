@@ -90,6 +90,189 @@ defmodule Crapetto3Web.GameTable do
     """
   end
 
+  def game(assigns) do
+    ~H"""
+    <div class="max-w-6xl mx-auto p-4 grid grid-cols-4 gap-4 h-screen">
+      <!-- Left columns: Central stacks -->
+      <div class="col-span-3">
+        <!-- Central stacks grid -->
+        <div class="mb-8">
+          <div class="grid grid-cols-4 gap-2 max-w-md mx-auto">
+            <%= for stack_id <- 1..12 do %>
+              <div class="flex flex-col items-center">
+                <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center">
+                  <%= if stack = Map.get(@game.stacks, stack_id) do %>
+                    <%= if length(stack) > 0 do %>
+                      <.card card={hd(stack)} />
+                    <% else %>
+                      <span class="text-gray-400 text-xs">Vide</span>
+                    <% end %>
+                  <% else %>
+                    <span class="text-gray-400 text-xs">Vide</span>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+        
+    <!-- Current player deck (bottom) -->
+        <%= if @current_player != nil do %>
+          <div class="bottom-4 left-4 right-80">
+            <%= if current_player_deck = Map.get(@game.players_decks, @current_player.id) do %>
+              <div class="bg-blue-50 p-4 rounded-md border-2 border-blue-200 flex flex-col items-center">
+                <h3 class="text-lg font-medium mb-4 text-center">
+                  {@current_player.pseudo}
+                </h3>
+
+                <div class="flex flex-row gap-2">
+                  <%= for serie_index <- 1..@game.series do %>
+                    <!-- Series slots -->
+                    <div class="flex flex-col items-center">
+                      <div class="w-16 h-24 border-2 border-green-300 rounded flex items-center justify-center bg-green-50">
+                        <%= if card = Map.get(current_player_deck.series, serie_index) do %>
+                          <.card card={card} />
+                        <% else %>
+                          <span class="text-gray-400 text-xs">Vide</span>
+                        <% end %>
+                      </div>
+                      <span class="text-xs mt-1 font-bold">{serie_index}</span>
+                    </div>
+                  <% end %>
+
+                  <div class="flex flex-col items-center">
+                    <!-- Ligretto pile -->
+                    <div class="w-16 h-24 border-2 border-red-300 rounded flex items-center justify-center bg-red-50">
+                      <%= if length(current_player_deck.ligretto) > 0 do %>
+                        <.card card={hd(current_player_deck.ligretto)} />
+                      <% else %>
+                        <span class="text-gray-400 text-xs">Vide</span>
+                      <% end %>
+                    </div>
+                    <span class="text-xs mt-1 font-bold">9</span>
+                    <span class="text-xs mt-1 font-bold">
+                      Ligretto ({length(current_player_deck.ligretto)})
+                    </span>
+                  </div>
+
+                  <div class="flex flex-col items-center">
+                    <!-- Displayed cards -->
+                    <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center">
+                      <%= if length(current_player_deck.displayed) > 0 do %>
+                        <.card card={hd(current_player_deck.displayed)} />
+                      <% else %>
+                        <span class="text-gray-400 text-xs">Vide</span>
+                      <% end %>
+                    </div>
+                    <span class="text-xs mt-1 font-bold">0</span>
+                    <span class="text-xs mt-1 font-bold">Deck</span>
+                  </div>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      
+    <!-- Right column: Other players -->
+      <div class="col-span-1 bg-gray-50 p-2 rounded-md">
+        <div class="space-y-4">
+          <%= for player <- @game.players_full do %>
+            <%= if @current_player == nil or player.id != @current_player.id do %>
+              <%= if player_deck = Map.get(@game.players_decks, player.id) do %>
+                <div class="bg-white p-2 rounded border">
+                  <h4 class="text-xs font-medium mb-2">{player.pseudo}</h4>
+                  <div class="flex flex-row gap-1">
+                    <%= for serie_index <- 1..@game.series do %>
+                      <!-- Series for other players (smaller) -->
+                      <div class="flex flex-col items-center">
+                        <div class="w-6 h-8 border border-green-300 rounded flex items-center justify-center text-xs bg-green-50">
+                          <%= if card = Map.get(player_deck.series, serie_index) do %>
+                            <.card card={card} tiny={true} />
+                          <% else %>
+                            <span class="text-gray-400 text-xs">{serie_index}</span>
+                          <% end %>
+                        </div>
+                      </div>
+                    <% end %>
+
+                    <div class="flex flex-col items-center">
+                      <!-- Ligretto -->
+                      <div class="w-6 h-8 border border-red-300 rounded flex items-center justify-center text-xs bg-red-50">
+                        <%= if length(player_deck.ligretto) > 0 do %>
+                          <.card card={hd(player_deck.ligretto)} small={true} />
+                        <% else %>
+                          <span class="text-gray-400">-</span>
+                        <% end %>
+                      </div>
+                      <span class="text-xs text-gray-500">{length(player_deck.ligretto)}</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                      <!-- Displayed -->
+                      <div class="w-6 h-8  border border-gray-300 rounded flex items-center justify-center text-xs">
+                        <%= if length(player_deck.displayed) > 0 do %>
+                          <.card card={hd(player_deck.displayed)} small={true} />
+                        <% else %>
+                          <span class="text-gray-400">-</span>
+                        <% end %>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  # Helper component to render a card
+  defp card(assigns) do
+    small = Map.get(assigns, :small, false)
+    tiny = Map.get(assigns, :tiny, false)
+    {_player_id, color, number} = assigns.card
+
+    bg_color =
+      case color do
+        :red -> "bg-red-500"
+        :blue -> "bg-blue-500"
+        :green -> "bg-green-500"
+        :yellow -> "bg-yellow-500"
+        _ -> "bg-gray-500"
+      end
+
+    text_size =
+      cond do
+        tiny -> "text-xs"
+        small -> "text-sm"
+        true -> "text-lg"
+      end
+
+    assigns = assign(assigns, :bg_color, bg_color)
+    assigns = assign(assigns, :text_size, text_size)
+    assigns = assign(assigns, :number, number)
+
+    ~H"""
+    <div class={[
+      "text-white rounded font-bold flex items-center justify-center w-full h-full",
+      @text_size,
+      @bg_color
+    ]}>
+      {@number}
+    </div>
+    """
+  end
+
+  # Helper to get player pseudo
+  defp get_player_pseudo(game, player_id) do
+    case Enum.find(game.players_full, fn p -> p.id == player_id end) do
+      nil -> player_id
+      player -> player.pseudo
+    end
+  end
+
   defp format_datetime(datetime) do
     datetime
     |> DateTime.truncate(:second)

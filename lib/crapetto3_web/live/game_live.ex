@@ -63,7 +63,7 @@ defmodule Crapetto3Web.GameLive do
     ~H"""
     <a href="/" class="px-4 text-blue-800 text-xl font-bold">Crapetto</a>
     <div class="bg-gray-50">
-      <div class="max-w-4xl mx-auto px-4">
+      <div class="max-w-6xl mx-auto px-4">
         <div class="bg-white rounded-md shadow-md text-2xl font-bold text-center  p-2">
           <div class=" flex flex-row">
             <div class="grow">Mode Spectateur - Jeu {@game_id |> String.slice(0, 8)}</div>
@@ -79,6 +79,10 @@ defmodule Crapetto3Web.GameLive do
           <%= if GameServer.state(@game) == :joining do %>
             <.game_table game_id={@game_id} game={@game} />
             <.join_form game_id={@game_id} game={@game} />
+          <% end %>
+
+          <%= if GameServer.state(@game) == :round_playing do %>
+            <.game game={@game} current_player={nil} n_series={@game.series} />
           <% end %>
         </div>
       </div>

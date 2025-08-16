@@ -100,7 +100,7 @@ defmodule Crapetto3Web.PlayerLive do
     ~H"""
     <a href="/" class="px-4 text-blue-800 text-xl font-bold">Crapetto</a>
     <div class="bg-gray-50">
-      <div class="max-w-4xl mx-auto px-4">
+      <div class="max-w-6xl mx-auto px-4">
         <div class="bg-white rounded-md shadow-md text-2xl font-bold text-center  p-2">
           <div class="flex flex-row">
             <div class="grow">
@@ -131,6 +131,9 @@ defmodule Crapetto3Web.PlayerLive do
 
           <%= if GameServer.state(@game) == :round_pending and @countdown do %>
             <.countdown countdown={@countdown} />
+          <% end %>
+          <%= if GameServer.state(@game) == :round_playing do %>
+            <.game game={@game} current_player={@current_player} n_series={@game.series} />
           <% end %>
         </div>
       </div>
