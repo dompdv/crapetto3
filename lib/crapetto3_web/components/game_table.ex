@@ -49,7 +49,7 @@ defmodule Crapetto3Web.GameTable do
         phx-hook="CopyToClipboard"
         data-text={url(Crapetto3Web.Endpoint, ~p"/game/#{@game_id}")}
       >
-        Cliquer ici pour copier le lien d'invitation
+        Copier le lien d'invitation
       </.button>
       <div id="copy-success-message" class="hidden text-green-600 text-sm mt-2 font-medium">
         ✓ Lien copié dans le presse-papier !

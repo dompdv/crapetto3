@@ -76,14 +76,8 @@ defmodule Crapetto3Web.PlayerLive do
   @impl true
   def handle_event("start_game", _params, socket) do
     game_id = socket.assigns.game_id
-
-    case GameServer.start_game(game_id) do
-      {:ok, _updated_game} ->
-        {:noreply, socket}
-
-      {:error, _reason} ->
-        {:noreply, put_flash(socket, :error, "Impossible de démarrer le jeu")}
-    end
+    updated_game = GameServer.start_game(game_id)
+    {:noreply, assign(socket, :game, updated_game)}
   end
 
   @impl true
@@ -111,12 +105,18 @@ defmodule Crapetto3Web.PlayerLive do
 
     <%= if GameServer.state(@game) == :joining do %>
     <.game_table game_id={@game_id} game={@game}/>
+    <%= if GameServer.can_start?(@game) do %>
+        <div class="max-w-4xl mx-auto px-4 bg-white rounded-md shadow-md p-2 flex flex-row">
+            <button class="grow bg-red-800 text-white font-bold text-lg p-2 m-2 rounded-md" phx-click="start_game" >Démarrez le jeu</button>
+          </div>
+    <% end %>
     <% end %>
     """
   end
 
   # Helper functions
   defp get_current_player(_game, nil), do: nil
+
   defp get_current_player(game, player_id) do
     Enum.find(GameServer.players(game), fn player -> player.id == player_id end)
   end

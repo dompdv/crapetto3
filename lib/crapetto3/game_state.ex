@@ -37,7 +37,7 @@ defmodule Crapetto3.GameState do
     stacks: %{},
     # Keeps track of the number of the last stack played.
     last_stack_played: nil,
-    # Number of series for each pkayer (depends of the number of players as stated by the rules)
+    # Number of series for each player (depends of the number of players as stated by the rules)
     series: 0,
     # %{id_player => countdown to be released}. Start at 10
     players_lock: %{},
@@ -48,7 +48,7 @@ defmodule Crapetto3.GameState do
     # %{id_player => last_play_score} (score of the last play)
     last_play_score: %{},
     # Score to win the overall game
-    score_to_win: 100,
+    score_to_win: 99,
     # Enhanced round tracking
     current_round: 1,
     # List of round winners in order [winner1, winner2, ...]
@@ -65,7 +65,7 @@ defmodule Crapetto3.GameState do
     update_last_event(%__MODULE__{id: id})
   end
 
-  # Add a player
+  # Player management
   def add_player(%__MODULE__{players: players} = game, pseudo) when length(players) < 4 do
     available_pseudo = Enum.all?(players, fn player -> player.pseudo != pseudo end)
 
@@ -97,7 +97,14 @@ defmodule Crapetto3.GameState do
   def players(%__MODULE__{players: players}), do: players
   def last_event(%__MODULE__{players: last_event}), do: last_event
 
-  ############ Round Management Functions
+  ############ Game and Round Management Functions
+
+  def start_game(%__MODULE__{} = game_state) do
+    game_state
+    |> initialize_scores()
+    |> set_state(:round_pending)
+    |> update_last_event()
+  end
 
   @doc """
   Start a new round. Resets round-specific state and initializes cards.
@@ -111,6 +118,7 @@ defmodule Crapetto3.GameState do
     |> initialize_stacks()
     |> initialize_players_lock()
     |> reset_stuck_players()
+    |> update_last_event()
   end
 
   @doc """
@@ -172,24 +180,6 @@ defmodule Crapetto3.GameState do
   end
 
   @doc """
-  Check if a new round can be started.
-  """
-  def can_start_round?(%__MODULE__{state: state})
-      when state in [:round_pending, :round_over],
-      do: true
-
-  def can_start_round?(%__MODULE__{}), do: false
-
-  @doc """
-  Transition from round_over back to round_pending (for next round setup).
-  """
-  def prepare_for_next_round(%__MODULE__{state: :round_over} = game_state) do
-    {:ok, prepare_next_round(game_state)}
-  end
-
-  def prepare_for_next_round(%__MODULE__{}), do: {:error, :invalid_state}
-
-  @doc """
   Get current match statistics.
   """
   def match_stats(%__MODULE__{} = game_state) do
@@ -202,27 +192,6 @@ defmodule Crapetto3.GameState do
       match_complete: match_complete?(game_state)
     }
   end
-
-  @doc """
-  Check if current round is active (cards can be played).
-  """
-  def round_active?(%__MODULE__{state: :round_playing}), do: true
-  def round_active?(%__MODULE__{}), do: false
-
-  @doc """
-  Helper functions for state checking.
-  """
-  def joining?(%__MODULE__{state: :joining}), do: true
-  def joining?(%__MODULE__{}), do: false
-
-  def round_pending?(%__MODULE__{state: :round_pending}), do: true
-  def round_pending?(%__MODULE__{}), do: false
-
-  def round_over?(%__MODULE__{state: :round_over}), do: true
-  def round_over?(%__MODULE__{}), do: false
-
-  def game_over?(%__MODULE__{state: :over}), do: true
-  def game_over?(%__MODULE__{}), do: false
 
   # Private helper functions for round management
 
@@ -250,14 +219,11 @@ defmodule Crapetto3.GameState do
     |> set_state(:round_pending)
   end
 
-  ############ New game initialization
-  defp initialize_scores(%__MODULE__{} = game_state)
-       when game_state.players_scores == nil do
-    init_scores = for x <- game_state.players, into: %{}, do: {x, 0}
+  ############ New game and round nitialization
+  defp initialize_scores(%__MODULE__{} = game_state) do
+    init_scores = for x <- game_state.players, into: %{}, do: {x.id, 0}
     set_players_scores(game_state, init_scores)
   end
-
-  defp initialize_scores(%__MODULE__{} = game_state), do: game_state
 
   defp initialize_series(%__MODULE__{} = game_state) do
     set_series(game_state, Map.get(%{2 => 5, 3 => 4}, game_state.player_count, 3))
@@ -294,12 +260,6 @@ defmodule Crapetto3.GameState do
   defp initialize_players_lock(%__MODULE__{} = game_state) do
     locks = for x <- game_state.players, into: %{}, do: {x, 10}
     set_players_lock(game_state, locks)
-  end
-
-  def start_game(%__MODULE__{} = game_state) do
-    game_state
-    |> initialize_scores()
-    |> set_state(:round_pending)
   end
 
   ###### Locking management
@@ -445,9 +405,6 @@ defmodule Crapetto3.GameState do
     %{ligretto: ligretto} = player_deck = get_a_player_deck(game_state, player)
 
     cond do
-      not round_active?(game_state) ->
-        {:error, game_state}
-
       ligretto == [] ->
         {:error, game_state}
 

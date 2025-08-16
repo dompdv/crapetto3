@@ -33,20 +33,22 @@ defmodule Crapetto3.GameServer do
   @delegated_functions [:add_player, :start_game]
 
   def add_player(game_id, pseudo), do: call_delegated_function(game_id, :add_player, [pseudo])
-
   def start_game(game_id), do: call_delegated_function(game_id, :start_game, [])
 
-  def call_delegated_function(game_id, function, parameters)
-      when function in @delegated_functions do
-    GenServer.call(via_tuple(game_id), {:deletegated_function, function, parameters})
-  end
-
-  # Delegated retrieval functions
-  defdelegate player_count(game_state), to: GameState
+  # list of players
   defdelegate players(game_state), to: GameState
+  # number of players
+  defdelegate player_count(game_state), to: GameState
+  # Can add another player ?
   defdelegate has_room?(game_state), to: GameState
+  # Overall state of the game (:joining,...)
   defdelegate state(game_state), to: GameState
+  # Can start ?
+  def can_start?(game_state), do: player_count(game_state) > 1
+
+  # Last event date
   defdelegate last_event(game_state), to: GameState
+  # Can start ?
 
   # Server callbacks
 
@@ -59,9 +61,8 @@ defmodule Crapetto3.GameServer do
   end
 
   #### Handle Call
-
-  ## Delegated functions
   @impl true
+  # Handle delegated functions
   def handle_call({:deletegated_function, function, parameters}, _from, game_state) do
     case apply(GameState, function, [game_state | parameters]) do
       # Case of error management
@@ -110,9 +111,13 @@ defmodule Crapetto3.GameServer do
     Process.send_after(self(), :inactivity_check, @inactivity_check_interval)
   end
 
+  defp call_delegated_function(game_id, function, parameters)
+       when function in @delegated_functions do
+    GenServer.call(via_tuple(game_id), {:deletegated_function, function, parameters})
+  end
+
   ## Broadcast utility functions
   def broadcast(game_state, _message) do
-    Logger.info("Brodcast update game:#{game_state.id} ")
     Phoenix.PubSub.broadcast(
       Crapetto3.PubSub,
       "game:#{game_state.id}",
