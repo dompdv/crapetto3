@@ -47,6 +47,8 @@ defmodule Crapetto3.GameServer do
   defdelegate has_room?(game_state), to: GameState
   # Overall state of the game (:joining,...)
   defdelegate state(game_state), to: GameState
+  # Match stats
+  defdelegate match_stats(game_state), to: GameState
   # Can start ?
   def can_start?(game_state), do: player_count(game_state) > 0
 

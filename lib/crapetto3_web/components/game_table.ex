@@ -100,7 +100,7 @@ defmodule Crapetto3Web.GameTable do
           <div class="grid grid-cols-4 gap-2 max-w-md mx-auto">
             <%= for stack_id <- 1..12 do %>
               <div class="flex flex-col items-center">
-                <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center">
+                <div class="w-24 h-36 border-2 border-gray-300 rounded flex items-center justify-center">
                   <%= if stack = Map.get(@game.stacks, stack_id) do %>
                     <%= if length(stack) > 0 do %>
                       <.card card={hd(stack)} />
@@ -129,9 +129,9 @@ defmodule Crapetto3Web.GameTable do
                   <%= for serie_index <- 1..@game.series do %>
                     <!-- Series slots -->
                     <div class="flex flex-col items-center">
-                      <div class="w-16 h-24 border-2 border-green-300 rounded flex items-center justify-center bg-green-50">
+                      <div class="w-16 h-24 rounded flex items-center justify-center bg-green-50">
                         <%= if card = Map.get(current_player_deck.series, serie_index) do %>
-                          <.card card={card} />
+                          <.card card={card} event={"serie_#{serie_index}"} />
                         <% else %>
                           <span class="text-gray-400 text-xs">Vide</span>
                         <% end %>
@@ -144,12 +144,12 @@ defmodule Crapetto3Web.GameTable do
                     <!-- Ligretto pile -->
                     <div class="w-16 h-24 border-2 border-red-300 rounded flex items-center justify-center bg-red-50">
                       <%= if length(current_player_deck.ligretto) > 0 do %>
-                        <.card card={hd(current_player_deck.ligretto)} />
+                        <.card card={hd(current_player_deck.ligretto)} event="ligretto" />
                       <% else %>
                         <span class="text-gray-400 text-xs">Vide</span>
                       <% end %>
                     </div>
-                    <span class="text-xs mt-1 font-bold">9</span>
+                    <span class="text-xs mt-1 font-bold">8</span>
                     <span class="text-xs mt-1 font-bold">
                       Ligretto ({length(current_player_deck.ligretto)})
                     </span>
@@ -159,13 +159,25 @@ defmodule Crapetto3Web.GameTable do
                     <!-- Displayed cards -->
                     <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center">
                       <%= if length(current_player_deck.displayed) > 0 do %>
-                        <.card card={hd(current_player_deck.displayed)} />
+                        <.card card={hd(current_player_deck.displayed)} event="deck" />
                       <% else %>
                         <span class="text-gray-400 text-xs">Vide</span>
                       <% end %>
                     </div>
-                    <span class="text-xs mt-1 font-bold">0</span>
+                    <span class="text-xs mt-1 font-bold">9</span>
                     <span class="text-xs mt-1 font-bold">Deck</span>
+                  </div>
+
+                  <div class="flex flex-col items-center">
+                    <!-- Displayed cards -->
+                    <div
+                      class="w-16 h-24 rounded flex bg-black items-center justify-center"
+                      phx-click="flip"
+                    >
+                      <span class=" text-white text-xs">Retourne</span>
+                    </div>
+                    <span class="text-xs mt-1 font-bold">0</span>
+                    <span class="text-xs mt-1 font-bold"></span>
                   </div>
                 </div>
               </div>
@@ -186,7 +198,7 @@ defmodule Crapetto3Web.GameTable do
                     <%= for serie_index <- 1..@game.series do %>
                       <!-- Series for other players (smaller) -->
                       <div class="flex flex-col items-center">
-                        <div class="w-6 h-8 border border-green-300 rounded flex items-center justify-center text-xs bg-green-50">
+                        <div class="w-6 h-8  rounded flex items-center justify-center text-xs bg-green-50">
                           <%= if card = Map.get(player_deck.series, serie_index) do %>
                             <.card card={card} tiny={true} />
                           <% else %>
@@ -228,6 +240,10 @@ defmodule Crapetto3Web.GameTable do
     """
   end
 
+  attr :card, :any
+  attr :event, :string, default: nil
+  attr :tiny, :boolean, default: false
+  attr :small, :boolean, default: false
   # Helper component to render a card
   defp card(assigns) do
     small = Map.get(assigns, :small, false)
@@ -255,22 +271,17 @@ defmodule Crapetto3Web.GameTable do
     assigns = assign(assigns, :number, number)
 
     ~H"""
-    <div class={[
-      "text-white rounded font-bold flex items-center justify-center w-full h-full",
-      @text_size,
-      @bg_color
-    ]}>
+    <div
+      phx-click={@event}
+      class={[
+        "text-white rounded font-bold flex items-center justify-center w-full h-full",
+        @text_size,
+        @bg_color
+      ]}
+    >
       {@number}
     </div>
     """
-  end
-
-  # Helper to get player pseudo
-  defp get_player_pseudo(game, player_id) do
-    case Enum.find(game.players_full, fn p -> p.id == player_id end) do
-      nil -> player_id
-      player -> player.pseudo
-    end
   end
 
   defp format_datetime(datetime) do

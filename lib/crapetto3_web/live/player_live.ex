@@ -81,6 +81,11 @@ defmodule Crapetto3Web.PlayerLive do
     {:noreply, socket}
   end
 
+  def handle_event(event, _unsigned_params, socket) do
+    Logger.info("catchall #{inspect(event)}")
+    {:noreply, socket}
+  end
+
   @impl true
   def handle_info({:game_updated, game}, socket) do
     {:noreply, assign(socket, :game, game)}
@@ -133,7 +138,12 @@ defmodule Crapetto3Web.PlayerLive do
             <.countdown countdown={@countdown} />
           <% end %>
           <%= if GameServer.state(@game) == :round_playing do %>
-            <.game game={@game} current_player={@current_player} n_series={@game.series} />
+            <.game
+              game={@game}
+              current_player={@current_player}
+              n_series={@game.series}
+              match_stats={GameServer.match_stats(@game)}
+            />
           <% end %>
         </div>
       </div>
