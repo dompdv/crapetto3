@@ -33,7 +33,14 @@ defmodule Crapetto3.GameServer do
 
   # Delegated changing state functions
 
-  @delegated_functions [:add_player, :play_ligretto, :play_serie, :show_three, :play_displayed, :switch_stuck_player]
+  @delegated_functions [
+    :add_player,
+    :play_ligretto,
+    :play_serie,
+    :show_three,
+    :play_displayed,
+    :switch_stuck_player
+  ]
 
   def add_player(game_id, pseudo), do: call_delegated_function(game_id, :add_player, [pseudo])
 
@@ -82,7 +89,7 @@ defmodule Crapetto3.GameServer do
   # Get player deck
   defdelegate get_player_deck(game_state, player_id), to: GameState
   # Check if player is stuck
-  defdelegate is_player_stuck?(game_state, player_id), to: GameState
+  defdelegate player_stuck?(game_state, player_id), to: GameState
   # Can start ?
 
   # Server callbacks

@@ -182,7 +182,7 @@ defmodule Crapetto3Web.GameTable do
 
                   <div class="flex flex-col items-center">
                     <!-- Stuck/Unstuck button -->
-                    <%= if GameServer.is_player_stuck?(@game, @current_player.id) do %>
+                    <%= if GameServer.player_stuck?(@game, @current_player.id) do %>
                       <div
                         class="w-16 h-16 flex bg-orange-500 items-center justify-center cursor-pointer"
                         phx-click="switch_stuck"
