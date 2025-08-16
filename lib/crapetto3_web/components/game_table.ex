@@ -7,7 +7,7 @@ defmodule Crapetto3Web.GameTable do
     ~H"""
     <div class="bg-gray-50">
       <div class="max-w-4xl mx-auto px-4">
-        <div class="bg-white rounded-md shadow-md p-8">
+        <div class="bg-white rounded-md shadow-md p-1">
 
           <!-- Player slots -->
           <div class="mb-8">
@@ -63,10 +63,8 @@ defmodule Crapetto3Web.GameTable do
     <!-- Join form (only if game has room and is pending) -->
     <div class="bg-gray-50">
       <div class="max-w-4xl mx-auto px-4">
-        <div class="bg-white rounded-md shadow-md p-8">
-    <%= if GameServer.has_room?(@game) && GameServer.state(@game) == :joining do %>
-      <div class="mb-6">
-        <h3 class="text-lg font-semibold mb-4 text-center">Rejoindre la partie</h3>
+        <div class="bg-white rounded-md shadow-md p-1">
+        <h3 class="text-lg font-semibold mb-1 text-center">Rejoindre la partie</h3>
         <form phx-submit="join_game" class="space-y-4">
           <.input
             name="pseudo"
@@ -79,20 +77,6 @@ defmodule Crapetto3Web.GameTable do
             Rejoindre
           </.button>
         </form>
-      </div>
-    <% else %>
-      <div class="text-center text-gray-600 mb-6">
-        <%= if !GameServer.has_room?(@game) do %>
-          <p class="text-lg">Le jeu est complet</p>
-          <p class="text-sm">Vous pouvez observer la partie en cours.</p>
-        <% else %>
-          <%= if GameServer.state(@game) != :joining do %>
-            <p class="text-lg">La partie a déjà commencé</p>
-            <p class="text-sm">Vous pouvez observer la partie en cours.</p>
-          <% end %>
-        <% end %>
-      </div>
-    <% end %>
     </div></div></div>
 
     """

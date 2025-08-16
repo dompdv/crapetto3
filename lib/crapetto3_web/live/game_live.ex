@@ -14,6 +14,7 @@ defmodule Crapetto3Web.GameLive do
       game = GameServer.get_game(game_id)
 
       if connected?(socket) do
+        Logger.info("Broadcast subscribed game:#{game_id}")
         Phoenix.PubSub.subscribe(Crapetto3.PubSub, "game:#{game_id}")
       end
 
@@ -34,7 +35,7 @@ defmodule Crapetto3Web.GameLive do
 
     case GameServer.add_player(game_id, pseudo) do
       {:ok, _updated_game, player} ->
-        {:noreply, push_patch(socket, to: ~p"/game/#{game_id}/#{player.id}")}
+        {:noreply, push_navigate(socket, to: ~p"/game/#{game_id}/#{player.id}")}
 
       {:error, :pseudo_taken} ->
         {:noreply, put_flash(socket, :error, "Ce pseudo est déjà pris")}
@@ -60,6 +61,7 @@ defmodule Crapetto3Web.GameLive do
   @impl true
   def render(assigns) do
     ~H"""
+        <a href="/" class="px-4 text-blue-800 text-xl font-bold">Crapetto</a>
         <div class="bg-gray-50">
           <div class="max-w-4xl mx-auto px-4">
             <div class="bg-white rounded-md shadow-md text-2xl font-bold flex flex-row text-center  p-2">
@@ -69,8 +71,10 @@ defmodule Crapetto3Web.GameLive do
           </div>
         </div>
 
+    <%= if GameServer.state(@game) == :joining do %>
     <.game_table game_id={@game_id} game={@game}/>
     <.join_form game_id={@game_id} game={@game}/>
+    <% end %>
     """
   end
 end

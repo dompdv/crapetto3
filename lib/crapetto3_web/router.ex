@@ -19,8 +19,8 @@ defmodule Crapetto3Web.Router do
     pipe_through :browser
 
     live "/", HomeLive, :index
-    live "/game/:game_id", GameLive
     live "/game/:game_id/:player_id", PlayerLive
+    live "/game/:game_id", GameLive
   end
 
   scope "/api", Crapetto3Web do
