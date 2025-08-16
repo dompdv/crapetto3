@@ -179,6 +179,26 @@ defmodule Crapetto3Web.GameTable do
                     <span class="text-xs mt-1 font-bold">0</span>
                     <span class="text-xs mt-1 font-bold"></span>
                   </div>
+
+                  <div class="flex flex-col items-center">
+                    <!-- Stuck/Unstuck button -->
+                    <%= if MapSet.member?(@game.stuck_players, @current_player.id) do %>
+                      <div
+                        class="w-16 h-24 rounded flex bg-orange-500 items-center justify-center cursor-pointer"
+                        phx-click="switch_stuck"
+                      >
+                        <span class="text-white text-xs text-center">Bloqué</span>
+                      </div>
+                    <% else %>
+                      <div
+                        class="w-16 h-24 rounded flex bg-gray-500 items-center justify-center cursor-pointer"
+                        phx-click="switch_stuck"
+                      >
+                        <span class="text-white text-xs text-center">Pas bloqué</span>
+                      </div>
+                    <% end %>
+                    <span class="text-xs mt-1 font-bold"></span>
+                  </div>
                 </div>
               </div>
             <% end %>

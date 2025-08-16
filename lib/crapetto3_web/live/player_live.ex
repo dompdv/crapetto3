@@ -125,6 +125,11 @@ defmodule Crapetto3Web.PlayerLive do
     end
   end
 
+  def handle_event("switch_stuck", _params, socket) do
+    updated_game = GameServer.switch_stuck_player(socket.assigns.game_id, socket.assigns.player_id)
+    {:noreply, assign(socket, :game, updated_game)}
+  end
+
   def handle_event(event, _unsigned_params, socket) do
     Logger.info("catchall #{inspect(event)}")
     {:noreply, socket}

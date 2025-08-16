@@ -44,7 +44,7 @@ defmodule Crapetto3.GameState do
     # %{id_player => countdown to be released}. Start at 10
     players_lock: %{},
     # MapSet of stuck players
-    stuck_players: [],
+    stuck_players: MapSet.new(),
     # %{id_player => score}
     players_scores: nil,
     # %{id_player => last_play_score} (score of the last play)
@@ -527,6 +527,15 @@ defmodule Crapetto3.GameState do
 
   ##### Manage stuck players
 
+  # Switch a player's state from stuck to unstuck and vice versa
+  # If all the players are stuck, then all their cards are reshuffled
+  def switch_stuck_player(%__MODULE__{} = game_state, a_player) do
+    game_state
+    |> switch_stuck_players_field(a_player)
+    |> update_last_event()
+    |> trigger_global_reshuffling()
+  end
+
   # Reshuffle a player's deck
   defp reshuffle_a_player_deck(player_deck) do
     %{ligretto: ligretto, deck: deck, displayed: displayed, series: series} = player_deck
@@ -544,31 +553,24 @@ defmodule Crapetto3.GameState do
   end
 
   defp switch_stuck_players_field(%__MODULE__{} = game_state, a_player) do
-    if a_player in game_state.stuck_players,
-      do: game_state |> set_stuck_players(delete_all(game_state.stuck_players, a_player)),
-      else: game_state |> set_stuck_players(add_uniq(game_state.stuck_players, a_player))
-  end
-
-  def trigger_global_reshuffling(%__MODULE__{} = game_state)
-      when length(game_state.stuck_players) == game_state.player_count do
-    Enum.reduce(
-      game_state.players_decks,
-      game_state,
-      fn {player, player_deck}, current_game_state ->
-        current_game_state |> set_a_player_deck(player, reshuffle_a_player_deck(player_deck))
-      end
-    )
-    |> reset_stuck_players()
+    if MapSet.member?(game_state.stuck_players, a_player),
+      do: game_state |> set_stuck_players(MapSet.delete(game_state.stuck_players, a_player)),
+      else: game_state |> set_stuck_players(MapSet.put(game_state.stuck_players, a_player))
   end
 
   def trigger_global_reshuffling(%__MODULE__{} = game_state) do
-    game_state
-  end
-
-  # Switch a player's state from stuck to unstuck and vice versa
-  # If all the players are stuck, then all their cards are reshuffled
-  def switch_stuck_player(%__MODULE__{} = game_state, a_player) do
-    game_state |> switch_stuck_players_field(a_player)
+    if MapSet.size(game_state.stuck_players) == game_state.player_count do
+      Enum.reduce(
+        game_state.players_decks,
+        game_state,
+        fn {player, player_deck}, current_game_state ->
+          current_game_state |> set_a_player_deck(player, reshuffle_a_player_deck(player_deck))
+        end
+      )
+      |> reset_stuck_players()
+    else
+      game_state
+    end
   end
 
   ####### to be used ?????
@@ -647,7 +649,7 @@ defmodule Crapetto3.GameState do
   end
 
   defp reset_stuck_players(%__MODULE__{} = game_state) do
-    %__MODULE__{game_state | stuck_players: []}
+    %__MODULE__{game_state | stuck_players: MapSet.new()}
   end
 
   defp set_players_scores(%__MODULE__{} = game_state, new_players_score) do
@@ -677,7 +679,5 @@ defmodule Crapetto3.GameState do
   end
 
   #### Utility functions
-  defp delete_all(l, e), do: l |> Enum.uniq() |> List.delete(e)
-  defp add_uniq(l, e), do: Enum.uniq([e | l])
   defp add_ok(r), do: {:ok, r}
 end

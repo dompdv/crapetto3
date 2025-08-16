@@ -33,7 +33,7 @@ defmodule Crapetto3.GameServer do
 
   # Delegated changing state functions
 
-  @delegated_functions [:add_player, :play_ligretto, :play_serie, :show_three, :play_displayed]
+  @delegated_functions [:add_player, :play_ligretto, :play_serie, :show_three, :play_displayed, :switch_stuck_player]
 
   def add_player(game_id, pseudo), do: call_delegated_function(game_id, :add_player, [pseudo])
 
@@ -48,6 +48,9 @@ defmodule Crapetto3.GameServer do
 
   def play_displayed(game_id, player_id),
     do: call_delegated_function(game_id, :play_displayed, [player_id])
+
+  def switch_stuck_player(game_id, player_id),
+    do: call_delegated_function(game_id, :switch_stuck_player, [player_id])
 
   def start_game(game_id), do: GenServer.call(via_tuple(game_id), :start_game)
 
