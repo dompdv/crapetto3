@@ -51,14 +51,8 @@ defmodule Crapetto3.GameState do
     last_play_score: %{},
     # Score to win the overall game
     score_to_win: 99,
-    # Enhanced round tracking
-    current_round: 1,
     # List of round winners in order [winner1, winner2, ...]
-    round_winners: [],
-    # Number of completed rounds
-    rounds_played: 0,
-    # When the current round started
-    round_started_at: nil
+    rounds_history: []
   ]
 
   ### Create a new game
@@ -83,23 +77,11 @@ defmodule Crapetto3.GameState do
   def player_stuck?(%__MODULE__{} = game_state, player_id),
     do: MapSet.member?(game_state.stuck_players, player_id)
 
-  def current_round_info(%__MODULE__{} = game_state) do
-    %{
-      round_number: game_state.current_round,
-      state: game_state.state,
-      started_at: game_state.round_started_at,
-      winner: game_state.winner,
-      rounds_played: game_state.rounds_played
-    }
-  end
+  def rounds_history(%__MODULE__{rounds_history: rounds_history}), do: rounds_history
 
   #### Setter
   defp set_state(%__MODULE__{} = game_state, new_state) do
     %__MODULE__{game_state | state: new_state}
-  end
-
-  defp set_winner(%__MODULE__{} = game_state, new_winner) do
-    %__MODULE__{game_state | winner: new_winner}
   end
 
   defp set_overall_winner(%__MODULE__{} = game_state, new_overall_winner) do
@@ -146,20 +128,8 @@ defmodule Crapetto3.GameState do
     %__MODULE__{game_state | players_scores: new_players_score}
   end
 
-  defp set_last_play_score(%__MODULE__{} = game_state, new_last_play_score) do
-    %__MODULE__{game_state | last_play_score: new_last_play_score}
-  end
-
-  defp set_current_round(%__MODULE__{} = game_state, new_round) do
-    %__MODULE__{game_state | current_round: new_round}
-  end
-
-  defp set_round_winners(%__MODULE__{} = game_state, new_winners) do
-    %__MODULE__{game_state | round_winners: new_winners}
-  end
-
-  defp set_rounds_played(%__MODULE__{} = game_state, new_count) do
-    %__MODULE__{game_state | rounds_played: new_count}
+  defp set_rounds_history(%__MODULE__{} = game_state, new_rounds_history) do
+    %__MODULE__{game_state | rounds_history: new_rounds_history}
   end
 
   defp update_last_event(%__MODULE__{} = game_state) do
@@ -205,9 +175,6 @@ defmodule Crapetto3.GameState do
     |> update_last_event()
   end
 
-  @doc """
-  Start a new round. Resets round-specific state and initializes cards.
-  """
   def start_new_round(%__MODULE__{} = game_state) do
     game_state
     |> set_state(:round_playing)
@@ -219,154 +186,88 @@ defmodule Crapetto3.GameState do
     |> update_last_event()
   end
 
-  @doc """
-  End the current round, update scores and check if match is complete.
-  Returns {:continue, updated_game_state} or {:match_complete, updated_game_state}
-  """
-  def end_round(%__MODULE__{} = game_state, round_winner) do
-    updated_game_state =
-      game_state
-      |> set_state(:round_over)
-      |> set_winner(round_winner)
-      |> update_score()
-      |> add_round_to_history(round_winner)
-      |> update_last_event()
-
-    if match_complete?(updated_game_state) do
-      final_game_state = updated_game_state |> set_state(:over)
-      {:match_complete, final_game_state}
-    else
-      next_round_game_state = prepare_next_round(updated_game_state)
-      {:continue, next_round_game_state}
-    end
+  def start_another_round(%__MODULE__{} = game_state) do
+    game_state
+    |> set_state(:round_pending)
+    |> update_last_event()
   end
 
-  @doc """
-  Check if the match is complete (someone reached the target score).
-  """
-  def match_complete?(%__MODULE__{players_scores: players_scores, score_to_win: target_score})
-      when not is_nil(players_scores) do
-    players_scores
-    |> Map.values()
-    |> Enum.any?(fn score -> score >= target_score end)
-  end
-
-  def match_complete?(%__MODULE__{}), do: false
-
-  @doc """
-  Get the history of completed rounds.
-  """
-  def round_history(%__MODULE__{round_winners: winners}) do
-    winners
-    |> Enum.reverse()
-    |> Enum.with_index(1)
-    |> Enum.map(fn {winner, round_num} ->
-      %{round: round_num, winner: winner}
-    end)
-  end
-
-  @doc """
-  Get current match statistics.
-  """
   def match_stats(%__MODULE__{} = game_state) do
     %{
-      total_rounds: game_state.rounds_played,
-      current_round: game_state.current_round,
-      round_winners: round_history(game_state),
-      scores: game_state.players_scores || %{},
+      total_rounds: length(game_state.rounds_history),
       target_score: game_state.score_to_win,
-      match_complete: match_complete?(game_state)
+      rounds_history: game_state.rounds_history
     }
   end
 
-  # Private helper functions for round management
+  ## Plays
 
-  defp add_round_to_history(%__MODULE__{} = game_state, round_winner) do
-    game_state
-    |> set_round_winners([round_winner | game_state.round_winners])
-    |> set_rounds_played(game_state.rounds_played + 1)
-  end
+  # Joue une carte du ligretto
+  def play_ligretto(%__MODULE__{} = game_state, player) do
+    %{ligretto: ligretto} = player_deck = get_player_deck(game_state, player)
 
-  defp prepare_next_round(%__MODULE__{} = game_state) do
-    game_state
-    |> set_current_round(game_state.current_round + 1)
-    |> set_state(:round_pending)
-  end
+    cond do
+      ligretto == [] ->
+        {:error, game_state}
 
-  ############ New game and round nitialization
-  defp initialize_scores(%__MODULE__{} = game_state) do
-    init_scores = for x <- game_state.players, into: %{}, do: {x, 0}
-    set_players_scores(game_state, init_scores)
-  end
+      playable?(game_state, hd(ligretto)) ->
+        [card | r_ligretto] = ligretto
+        new_game_state = play_on_stack(game_state, card)
+        new_player_deck = %{player_deck | ligretto: r_ligretto}
 
-  defp initialize_series(%__MODULE__{} = game_state) do
-    set_series(game_state, Map.get(%{2 => 5, 3 => 4}, game_state.player_count, 3))
-  end
+        new_game_state
+        |> set_a_player_deck(player, new_player_deck)
+        |> update_winning_move(r_ligretto == [], player)
+        |> update_last_event()
+        |> add_ok()
 
-  defp all_cards(player) do
-    for c <- [:red, :green, :blue, :yellow], n <- 1..10, do: {player, c, n}
-  end
-
-  defp create_a_deck(%__MODULE__{} = game_state, player) do
-    {ligretto, r_deck} = Enum.split(Enum.shuffle(all_cards(player)), 10)
-    {for_series, deck} = Enum.split(r_deck, game_state.series)
-    series = 1..game_state.series |> Enum.zip(for_series) |> Map.new()
-
-    %{
-      deck: deck,
-      ligretto: ligretto,
-      series: series,
-      displayed: []
-    }
-  end
-
-  defp initialize_players_decks(%__MODULE__{} = game_state) do
-    Enum.reduce(game_state.players, game_state, fn player, current_state ->
-      set_a_player_deck(current_state, player, create_a_deck(game_state, player))
-    end)
-  end
-
-  defp initialize_stacks(%__MODULE__{} = game_state) do
-    stacks = for x <- 1..(game_state.player_count * 4), into: %{}, do: {x, []}
-    set_stacks(game_state, stacks)
-  end
-
-  defp initialize_players_lock(%__MODULE__{} = game_state) do
-    locks = for x <- game_state.players, into: %{}, do: {x, 10}
-    set_players_lock(game_state, locks)
-  end
-
-  ###### Game Actions #################################
-
-  #### Plays
-
-  defp update_winning_move(%__MODULE__{} = game_state, false, _), do: game_state
-
-  defp update_winning_move(%__MODULE__{} = game_state, true, player) do
-    case end_round(game_state, player) do
-      {:match_complete, final_state} -> final_state
-      {:continue, next_round_state} -> next_round_state
+      true ->
+        {:error, game_state}
     end
   end
 
-  # remplir une serie vide d'un joueur avec le ligretto
-  defp ligretto_to_series(%__MODULE__{} = game_state, player, location) do
-    %{ligretto: ligretto, series: series} = player_deck = get_player_deck(game_state, player)
+  def play_serie(%__MODULE__{} = game_state, player, location) do
+    %{series: %{^location => serie} = series} =
+      player_deck = get_player_deck(game_state, player)
 
-    if series[location] != nil do
-      game_state
-    else
-      [card | new_ligretto] = ligretto
+    cond do
+      serie == nil ->
+        {:error, game_state}
 
-      new_player_deck = %{
-        player_deck
-        | ligretto: new_ligretto,
-          series: Map.put(series, location, card)
-      }
+      playable?(game_state, serie) ->
+        new_game_state = play_on_stack(game_state, serie)
+        new_player_deck = %{player_deck | series: Map.put(series, location, nil)}
 
-      game_state
-      |> set_a_player_deck(player, new_player_deck)
-      |> update_winning_move(new_ligretto == [], player)
+        new_game_state
+        |> set_a_player_deck(player, new_player_deck)
+        |> ligretto_to_series(player, location)
+        |> update_last_event()
+        |> add_ok()
+
+      true ->
+        {:error, game_state}
+    end
+  end
+
+  def play_displayed(%__MODULE__{} = game_state, player) do
+    %{displayed: displayed} = player_deck = get_player_deck(game_state, player)
+
+    case displayed do
+      [] ->
+        {:error, game_state}
+
+      [card | r_displayed] ->
+        if playable?(game_state, card) do
+          new_game_state = play_on_stack(game_state, card)
+          new_player_deck = %{player_deck | displayed: r_displayed}
+
+          new_game_state
+          |> set_a_player_deck(player, new_player_deck)
+          |> update_last_event()
+          |> add_ok()
+        else
+          {:error, game_state}
+        end
     end
   end
 
@@ -395,6 +296,63 @@ defmodule Crapetto3.GameState do
         displayed: new_displayed
     })
     |> update_last_event()
+  end
+
+  # helper functions for Play actions
+  def play_on_stack(%__MODULE__{} = game_state, card) do
+    {stack, stack_content} = playable_stack(game_state, card)
+
+    %{
+      game_state
+      | stacks: Map.put(game_state.stacks, stack, [card | stack_content]),
+        last_stack_played: stack
+    }
+  end
+
+  # defp update_winning_move(%__MODULE__{} = game_state, false, _), do: game_state
+
+  defp update_winning_move(
+         %__MODULE__{rounds_history: rounds_history} = game_state,
+         _,
+         _player
+       ) do
+    score_update = compute_scores_for_round(game_state)
+
+    updated_game_state =
+      game_state
+      |> set_state(:round_over)
+      |> set_rounds_history(rounds_history ++ [score_update])
+      |> set_overall_winner(score_update.current_global_winner)
+      |> update_last_event()
+
+    if match_over?(updated_game_state),
+      do: updated_game_state |> set_state(:over),
+      else: updated_game_state
+  end
+
+  def match_over?(%__MODULE__{} = game_state) do
+    Enum.any?(game_state.players_scores, fn {_, score} -> score >= game_state.score_to_win end)
+  end
+
+  # remplir une serie vide d'un joueur avec le ligretto
+  defp ligretto_to_series(%__MODULE__{} = game_state, player, location) do
+    %{ligretto: ligretto, series: series} = player_deck = get_player_deck(game_state, player)
+
+    if series[location] != nil do
+      game_state
+    else
+      [card | new_ligretto] = ligretto
+
+      new_player_deck = %{
+        player_deck
+        | ligretto: new_ligretto,
+          series: Map.put(series, location, card)
+      }
+
+      game_state
+      |> set_a_player_deck(player, new_player_deck)
+      |> update_winning_move(new_ligretto == [], player)
+    end
   end
 
   # Vérifie si on peut jouer une carte quelque part
@@ -428,92 +386,9 @@ defmodule Crapetto3.GameState do
     end)
   end
 
-  # Joue une carte sur une stack
-  def play_on_stack(%__MODULE__{} = game_state, card) do
-    {stack, stack_content} = playable_stack(game_state, card)
-
-    %{
-      game_state
-      | stacks: Map.put(game_state.stacks, stack, [card | stack_content]),
-        last_stack_played: stack
-    }
-  end
-
-  # Joue une carte du ligretto
-  def play_ligretto(%__MODULE__{} = game_state, player) do
-    %{ligretto: ligretto} = player_deck = get_player_deck(game_state, player)
-
-    cond do
-      ligretto == [] ->
-        {:error, game_state}
-
-      playable?(game_state, hd(ligretto)) ->
-        [card | r_ligretto] = ligretto
-        new_game_state = play_on_stack(game_state, card)
-        new_player_deck = %{player_deck | ligretto: r_ligretto}
-
-        new_game_state
-        |> set_a_player_deck(player, new_player_deck)
-        |> update_winning_move(r_ligretto == [], player)
-        |> update_last_event()
-        |> add_ok()
-
-      true ->
-        {:error, game_state}
-    end
-  end
-
-  # Joue une carte d'une série
-  def play_serie(%__MODULE__{} = game_state, player, location) do
-    %{series: %{^location => serie} = series} =
-      player_deck = get_player_deck(game_state, player)
-
-    cond do
-      serie == nil ->
-        {:error, game_state}
-
-      playable?(game_state, serie) ->
-        new_game_state = play_on_stack(game_state, serie)
-        new_player_deck = %{player_deck | series: Map.put(series, location, nil)}
-
-        new_game_state
-        |> set_a_player_deck(player, new_player_deck)
-        |> ligretto_to_series(player, location)
-        |> update_last_event()
-        |> add_ok()
-
-      true ->
-        {:error, game_state}
-    end
-  end
-
-  # Joue le displayed
-  def play_displayed(%__MODULE__{} = game_state, player) do
-    %{displayed: displayed} = player_deck = get_player_deck(game_state, player)
-
-    case displayed do
-      [] ->
-        {:error, game_state}
-
-      [card | r_displayed] ->
-        if playable?(game_state, card) do
-          new_game_state = play_on_stack(game_state, card)
-          new_player_deck = %{player_deck | displayed: r_displayed}
-
-          new_game_state
-          |> set_a_player_deck(player, new_player_deck)
-          |> update_last_event()
-          |> add_ok()
-        else
-          {:error, game_state}
-        end
-    end
-  end
-
   ##### Score computation
-  def update_score(%__MODULE__{state: :over} = game_state) do
+  def compute_scores_for_round(%__MODULE__{} = game_state) do
     %__MODULE__{
-      state: :over,
       players: players,
       players_scores: players_scores,
       stacks: stacks,
@@ -544,31 +419,69 @@ defmodule Crapetto3.GameState do
       end
       |> Map.new()
 
+    # current_global_winner
+    sorted_players = Enum.sort(Enum.to_list(last_play_score), fn {_, x}, {_, y} -> x >= y end)
+    {round_winner, _} = hd(sorted_players)
+
     new_player_scores =
       for p <- players do
         {p, last_play_score[p] + players_scores[p]}
       end
       |> Map.new()
 
-    # Do we have a winner
+    # current_global_winner
     sorted_players = Enum.sort(Enum.to_list(new_player_scores), fn {_, x}, {_, y} -> x >= y end)
-    {overall_winner, score} = hd(sorted_players)
+    {current_global_winner, _} = hd(sorted_players)
 
-    if score >= game_state.score_to_win do
-      game_state
-      |> set_players_scores(new_player_scores)
-      |> set_last_play_score(last_play_score)
-      |> set_overall_winner(overall_winner)
-      |> set_state(:overall_over)
-    else
-      game_state
-      |> set_players_scores(new_player_scores)
-      |> set_last_play_score(last_play_score)
-    end
+    %{
+      round_scores: last_play_score,
+      round_winner: round_winner,
+      current_scores: new_player_scores,
+      current_global_winner: current_global_winner
+    }
   end
 
-  def update_score(game) do
-    game
+  ############ New game and round Initialization
+  defp initialize_scores(%__MODULE__{} = game_state) do
+    init_scores = for x <- game_state.players, into: %{}, do: {x, 0}
+    set_players_scores(game_state, init_scores)
+  end
+
+  defp initialize_series(%__MODULE__{} = game_state) do
+    set_series(game_state, Map.get(%{2 => 5, 3 => 4}, game_state.player_count, 3))
+  end
+
+  defp initialize_players_decks(%__MODULE__{} = game_state) do
+    Enum.reduce(game_state.players, game_state, fn player, current_state ->
+      set_a_player_deck(current_state, player, create_a_deck(game_state, player))
+    end)
+  end
+
+  defp initialize_stacks(%__MODULE__{} = game_state) do
+    stacks = for x <- 1..(game_state.player_count * 4), into: %{}, do: {x, []}
+    set_stacks(game_state, stacks)
+  end
+
+  defp initialize_players_lock(%__MODULE__{} = game_state) do
+    locks = for x <- game_state.players, into: %{}, do: {x, 10}
+    set_players_lock(game_state, locks)
+  end
+
+  defp all_cards(player) do
+    for c <- [:red, :green, :blue, :yellow], n <- 1..10, do: {player, c, n}
+  end
+
+  defp create_a_deck(%__MODULE__{} = game_state, player) do
+    {ligretto, r_deck} = Enum.split(Enum.shuffle(all_cards(player)), 10)
+    {for_series, deck} = Enum.split(r_deck, game_state.series)
+    series = 1..game_state.series |> Enum.zip(for_series) |> Map.new()
+
+    %{
+      deck: deck,
+      ligretto: ligretto,
+      series: series,
+      displayed: []
+    }
   end
 
   ##### Manage stuck players

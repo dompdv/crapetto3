@@ -126,8 +126,15 @@ defmodule Crapetto3Web.PlayerLive do
   end
 
   def handle_event("switch_stuck", _params, socket) do
-    updated_game = GameServer.switch_stuck_player(socket.assigns.game_id, socket.assigns.player_id)
+    updated_game =
+      GameServer.switch_stuck_player(socket.assigns.game_id, socket.assigns.player_id)
+
     {:noreply, assign(socket, :game, updated_game)}
+  end
+
+  def handle_event("start_next_round", _params, socket) do
+    GameServer.start_another_round(socket.assigns.game_id)
+    {:noreply, socket}
   end
 
   def handle_event(event, _unsigned_params, socket) do
@@ -193,6 +200,23 @@ defmodule Crapetto3Web.PlayerLive do
               n_series={@game.series}
               match_stats={GameServer.match_stats(@game)}
             />
+          <% end %>
+          <%= if GameServer.state(@game) == :round_over do %>
+            <.score_table
+              game={@game}
+              current_player={@current_player}
+              n_series={@game.series}
+              match_stats={GameServer.match_stats(@game)}
+            />
+            <!-- Next Round Button -->
+            <div class="mt-6 text-center">
+              <button
+                class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+                phx-click="start_next_round"
+              >
+                Démarrer la Prochaine Manche
+              </button>
+            </div>
           <% end %>
         </div>
       </div>

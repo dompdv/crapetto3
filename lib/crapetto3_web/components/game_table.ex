@@ -304,6 +304,160 @@ defmodule Crapetto3Web.GameTable do
     """
   end
 
+  def score_table(assigns) do
+    rounds_history = GameServer.rounds_history(assigns.game)
+    players_full = GameServer.players_full(assigns.game)
+
+    # Helper function to get player pseudo
+    get_player_pseudo = fn player_id ->
+      case Enum.find(players_full, fn p -> p.id == player_id end) do
+        nil -> player_id
+        player -> player.pseudo
+      end
+    end
+
+    assigns = assign(assigns, :rounds_history, rounds_history)
+    assigns = assign(assigns, :players_full, players_full)
+    assigns = assign(assigns, :get_player_pseudo, get_player_pseudo)
+
+    ~H"""
+    <div class="max-w-6xl mx-auto p-6 bg-white rounded-lg shadow-lg">
+      <h2 class="text-2xl font-bold text-center mb-6 text-gray-800">
+        Récapitulatif des Manches
+      </h2>
+
+      <%= if length(@rounds_history) > 0 do %>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse border border-gray-300 mb-6">
+            <thead>
+              <tr class="bg-gray-100">
+                <th class="border border-gray-300 px-4 py-3 text-left font-semibold">Manche</th>
+                <%= for player <- @players_full do %>
+                  <th class="border border-gray-300 px-4 py-3 text-center font-semibold">
+                    {@get_player_pseudo.(player.id)}
+                  </th>
+                <% end %>
+                <th class="border border-gray-300 px-4 py-3 text-center font-semibold bg-yellow-100">
+                  Gagnant
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <%= for {round_data, round_index} <- Enum.with_index(@rounds_history, 1) do %>
+                <tr class={if rem(round_index, 2) == 0, do: "bg-gray-50", else: "bg-white"}>
+                  <td class="border border-gray-300 px-4 py-3 font-medium">
+                    Manche {round_index}
+                  </td>
+                  <%= for player <- @players_full do %>
+                    <td class="border border-gray-300 px-4 py-3 text-center">
+                      <div class="flex flex-col">
+                        <span class="font-medium text-blue-600">
+                          {Map.get(round_data.round_scores, player.id, 0)}
+                        </span>
+                        <span class="text-sm text-gray-600">
+                          (Total: {Map.get(round_data.current_scores, player.id, 0)})
+                        </span>
+                      </div>
+                    </td>
+                  <% end %>
+                  <td class="border border-gray-300 px-4 py-3 text-center bg-yellow-50">
+                    <span class="font-bold text-green-600">
+                      🏆 {@get_player_pseudo.(round_data.round_winner)}
+                    </span>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        
+    <!-- Current Standings -->
+        <div class="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-6">
+          <h3 class="text-xl font-bold text-center mb-4 text-gray-800">
+            Classement Actuel
+          </h3>
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <%= for {player, position} <- get_current_standings(@rounds_history, @players_full) do %>
+              <div class={[
+                "p-4 rounded-lg border-2 text-center",
+                case position do
+                  1 -> "bg-yellow-100 border-yellow-400"
+                  2 -> "bg-gray-100 border-gray-400"
+                  3 -> "bg-orange-100 border-orange-400"
+                  _ -> "bg-white border-gray-200"
+                end
+              ]}>
+                <div class="text-lg font-bold text-gray-800">
+                  {@get_player_pseudo.(player.id)}
+                </div>
+                <div class={[
+                  "text-2xl font-bold mt-2",
+                  case position do
+                    1 -> "text-yellow-600"
+                    2 -> "text-gray-600"
+                    3 -> "text-orange-600"
+                    _ -> "text-blue-600"
+                  end
+                ]}>
+                  {player.total_score} pts
+                </div>
+                <div class="text-sm text-gray-600 mt-1">
+                  <%= case position do %>
+                    <% 1 -> %>
+                      🥇 1er
+                    <% 2 -> %>
+                      🥈 2ème
+                    <% 3 -> %>
+                      🥉 3ème
+                    <% pos -> %>
+                      {pos}ème
+                  <% end %>
+                </div>
+                <div class="text-xs text-gray-500 mt-2">
+                  Manches gagnées: {player.rounds_won}
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% else %>
+        <div class="text-center py-8 text-gray-600">
+          <p class="text-lg">Aucune manche n'a encore été jouée.</p>
+        </div>
+      <% end %>
+    </div>
+    """
+  end
+
+  # Helper function to get current standings
+  defp get_current_standings(rounds_history, players_full) do
+    case List.last(rounds_history) do
+      nil ->
+        # No rounds played yet
+        players_full
+        |> Enum.map(fn player ->
+          %{id: player.id, total_score: 0, rounds_won: 0}
+        end)
+        |> Enum.with_index(1)
+
+      last_round ->
+        # Count rounds won for each player
+        rounds_won_count =
+          rounds_history
+          |> Enum.frequencies_by(& &1.round_winner)
+
+        # Create standings with current scores
+        players_full
+        |> Enum.map(fn player ->
+          total_score = Map.get(last_round.current_scores, player.id, 0)
+          rounds_won = Map.get(rounds_won_count, player.id, 0)
+          %{id: player.id, total_score: total_score, rounds_won: rounds_won}
+        end)
+        |> Enum.sort_by(& &1.total_score, :desc)
+        |> Enum.with_index(1)
+    end
+  end
+
   defp format_datetime(datetime) do
     datetime
     |> DateTime.truncate(:second)

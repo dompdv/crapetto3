@@ -60,6 +60,7 @@ defmodule Crapetto3.GameServer do
     do: call_delegated_function(game_id, :switch_stuck_player, [player_id])
 
   def start_game(game_id), do: GenServer.call(via_tuple(game_id), :start_game)
+  def start_another_round(game_id), do: GenServer.call(via_tuple(game_id), :start_another_round)
 
   # list of players
   defdelegate players(game_state), to: GameState
@@ -90,6 +91,8 @@ defmodule Crapetto3.GameServer do
   defdelegate get_player_deck(game_state, player_id), to: GameState
   # Check if player is stuck
   defdelegate player_stuck?(game_state, player_id), to: GameState
+  # Rounds history
+  defdelegate rounds_history(game_state), to: GameState
   # Can start ?
 
   # Server callbacks
@@ -137,6 +140,18 @@ defmodule Crapetto3.GameServer do
   def handle_call(:start_game, _from, %__MODULE__{game_state: game_state} = state) do
     # Start the game
     updated_game_state = GameState.start_game(game_state)
+    updated_state = %{state | game_state: updated_game_state, round_countdown: @round_countdown}
+    schedule_round_countdown()
+    # Broadcast the new countdown value and then the new game state
+    broadcast_countdown(state, @round_countdown)
+    broadcast(updated_state)
+
+    {:reply, :ok, updated_state, @timeout}
+  end
+
+  def handle_call(:start_another_round, _from, %__MODULE__{game_state: game_state} = state) do
+    # Start the game
+    updated_game_state = GameState.start_another_round(game_state)
     updated_state = %{state | game_state: updated_game_state, round_countdown: @round_countdown}
     schedule_round_countdown()
     # Broadcast the new countdown value and then the new game state
