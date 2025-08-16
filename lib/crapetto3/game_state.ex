@@ -101,7 +101,14 @@ defmodule Crapetto3.GameState do
   def id(%__MODULE__{state: id}), do: id
   def state(%__MODULE__{state: state}), do: state
   def players(%__MODULE__{players_full: players}), do: players
-  def last_event(%__MODULE__{players: last_event}), do: last_event
+  def last_event(%__MODULE__{last_event: last_event}), do: last_event
+  def stacks(%__MODULE__{stacks: stacks}), do: stacks
+  def players_decks(%__MODULE__{players_decks: players_decks}), do: players_decks
+  def series(%__MODULE__{series: series}), do: series
+  def stuck_players(%__MODULE__{stuck_players: stuck_players}), do: stuck_players
+  def players_full(%__MODULE__{players_full: players_full}), do: players_full
+  def get_player_deck(%__MODULE__{} = game_state, player_id), do: get_a_player_deck(game_state, player_id)
+  def is_player_stuck?(%__MODULE__{} = game_state, player_id), do: MapSet.member?(game_state.stuck_players, player_id)
 
   ############ Game and Round Management Functions
 

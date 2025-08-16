@@ -26,7 +26,7 @@ defmodule Crapetto3Web.GameTable do
         </div>
       </div>
       <div class="text-center text-xs text-gray-500">
-        <p>Dernière mise à jour: {format_datetime(@game.last_event)}</p>
+        <p>Dernière mise à jour: {format_datetime(GameServer.last_event(@game))}</p>
       </div>
     </div>
     """
@@ -101,7 +101,7 @@ defmodule Crapetto3Web.GameTable do
             <%= for stack_id <- 1..12 do %>
               <div class="flex flex-col items-center">
                 <div class="w-24 h-36 border-2 border-gray-300 rounded flex items-center justify-center">
-                  <%= if stack = Map.get(@game.stacks, stack_id) do %>
+                  <%= if stack = Map.get(GameServer.stacks(@game), stack_id) do %>
                     <%= if length(stack) > 0 do %>
                       <.card card={hd(stack)} />
                     <% else %>
@@ -119,14 +119,14 @@ defmodule Crapetto3Web.GameTable do
     <!-- Current player deck (bottom) -->
         <%= if @current_player != nil do %>
           <div class="bottom-4 left-4 right-80">
-            <%= if current_player_deck = Map.get(@game.players_decks, @current_player.id) do %>
+            <%= if current_player_deck = GameServer.get_player_deck(@game, @current_player.id) do %>
               <div class="bg-blue-50 p-4 rounded-md border-2 border-blue-200 flex flex-col items-center">
                 <h3 class="text-lg font-medium mb-4 text-center">
                   {@current_player.pseudo}
                 </h3>
 
                 <div class="flex flex-row gap-2">
-                  <%= for serie_index <- 1..@game.series do %>
+                  <%= for serie_index <- 1..GameServer.series(@game) do %>
                     <!-- Series slots -->
                     <div class="flex flex-col items-center">
                       <div class="w-16 h-24 rounded flex items-center justify-center bg-green-50">
@@ -182,7 +182,7 @@ defmodule Crapetto3Web.GameTable do
 
                   <div class="flex flex-col items-center">
                     <!-- Stuck/Unstuck button -->
-                    <%= if MapSet.member?(@game.stuck_players, @current_player.id) do %>
+                    <%= if GameServer.is_player_stuck?(@game, @current_player.id) do %>
                       <div
                         class="w-16 h-16 flex bg-orange-500 items-center justify-center cursor-pointer"
                         phx-click="switch_stuck"
@@ -209,13 +209,13 @@ defmodule Crapetto3Web.GameTable do
     <!-- Right column: Other players -->
       <div class="col-span-1 bg-gray-50 p-2 rounded-md">
         <div class="space-y-4">
-          <%= for player <- @game.players_full do %>
+          <%= for player <- GameServer.players_full(@game) do %>
             <%= if @current_player == nil or player.id != @current_player.id do %>
-              <%= if player_deck = Map.get(@game.players_decks, player.id) do %>
+              <%= if player_deck = GameServer.get_player_deck(@game, player.id) do %>
                 <div class="bg-white p-2 rounded border">
                   <h4 class="text-xs font-medium mb-2">{player.pseudo}</h4>
                   <div class="flex flex-row gap-1">
-                    <%= for serie_index <- 1..@game.series do %>
+                    <%= for serie_index <- 1..GameServer.series(@game) do %>
                       <!-- Series for other players (smaller) -->
                       <div class="flex flex-col items-center">
                         <div class="w-6 h-8  rounded flex items-center justify-center text-xs bg-green-50">

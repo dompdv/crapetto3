@@ -69,6 +69,20 @@ defmodule Crapetto3.GameServer do
 
   # Last event date
   defdelegate last_event(game_state), to: GameState
+  # Stacks
+  defdelegate stacks(game_state), to: GameState
+  # Player decks
+  defdelegate players_decks(game_state), to: GameState
+  # Number of series
+  defdelegate series(game_state), to: GameState
+  # Stuck players
+  defdelegate stuck_players(game_state), to: GameState
+  # Players full (with details)
+  defdelegate players_full(game_state), to: GameState
+  # Get player deck
+  defdelegate get_player_deck(game_state, player_id), to: GameState
+  # Check if player is stuck
+  defdelegate is_player_stuck?(game_state, player_id), to: GameState
   # Can start ?
 
   # Server callbacks
