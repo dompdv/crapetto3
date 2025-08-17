@@ -42,6 +42,8 @@ defmodule Crapetto3Web.PlayerLive do
           |> assign(:player_id, player_id)
           |> assign(:current_player, current_player)
           |> assign(:countdown, nil)
+          |> assign(:slot_animations, %{})
+          |> assign(:previous_game_state, nil)
           |> prepare_game_display_data()
 
         {:ok, socket}
@@ -165,16 +167,30 @@ defmodule Crapetto3Web.PlayerLive do
 
   @impl true
   def handle_info({:game_updated, game}, socket) do
+    previous_game = socket.assigns.previous_game_state
+    slot_animations = detect_slot_changes(previous_game, game, socket.assigns.player_id)
+    
     socket =
       socket
       |> assign(:game, game)
+      |> assign(:previous_game_state, game)
+      |> assign(:slot_animations, slot_animations)
       |> prepare_game_display_data()
+
+    # Clear animations after a delay
+    if map_size(slot_animations) > 0 do
+      Process.send_after(self(), :clear_animations, 700)
+    end
 
     {:noreply, socket}
   end
 
   def handle_info({:countdown, countdown}, socket) do
     {:noreply, assign(socket, :countdown, countdown)}
+  end
+
+  def handle_info(:clear_animations, socket) do
+    {:noreply, assign(socket, :slot_animations, %{})}
   end
 
   def handle_info(msg, socket) do
@@ -229,6 +245,7 @@ defmodule Crapetto3Web.PlayerLive do
                 current_player_data={@current_player_data}
                 other_players_data={@other_players_data}
                 game_display={@game_display}
+                slot_animations={@slot_animations}
               />
             <% end %>
 
@@ -372,5 +389,167 @@ defmodule Crapetto3Web.PlayerLive do
     |> DateTime.to_string()
     |> String.replace("T", " ")
     |> String.replace("Z", "")
+  end
+
+  # Animation change detection
+  defp detect_slot_changes(nil, _new_game, _player_id), do: %{}
+  
+  defp detect_slot_changes(previous_game, new_game, player_id) do
+    animations = %{}
+    
+    # Detect central stack changes
+    animations = detect_central_stack_changes(animations, previous_game, new_game)
+    
+    # Detect current player changes  
+    animations = detect_current_player_changes(animations, previous_game, new_game, player_id)
+    
+    # Detect other players changes
+    animations = detect_other_players_changes(animations, previous_game, new_game, player_id)
+    
+    animations
+  end
+  
+  defp detect_central_stack_changes(animations, previous_game, new_game) do
+    previous_stacks = GameServer.stacks(previous_game)
+    new_stacks = GameServer.stacks(new_game)
+    
+    Enum.reduce(1..16, animations, fn stack_id, acc ->
+      previous_stack = Map.get(previous_stacks, stack_id, [])
+      new_stack = Map.get(new_stacks, stack_id, [])
+      
+      previous_top = if Enum.empty?(previous_stack), do: nil, else: hd(previous_stack)
+      new_top = if Enum.empty?(new_stack), do: nil, else: hd(new_stack)
+      
+      if previous_top != new_top do
+        Map.put(acc, "central_stack_#{stack_id}", true)
+      else
+        acc
+      end
+    end)
+  end
+  
+  defp detect_current_player_changes(animations, previous_game, new_game, player_id) do
+    previous_deck = GameServer.get_player_deck(previous_game, player_id)
+    new_deck = GameServer.get_player_deck(new_game, player_id)
+    
+    if previous_deck == nil or new_deck == nil do
+      animations
+    else
+      animations
+      # Check series changes
+      |> check_series_changes(previous_deck, new_deck)
+      # Check ligretto changes
+      |> check_ligretto_changes(previous_deck, new_deck)
+      # Check displayed deck changes
+      |> check_displayed_changes(previous_deck, new_deck)
+    end
+  end
+  
+  defp detect_other_players_changes(animations, previous_game, new_game, current_player_id) do
+    new_players = GameServer.players_full(new_game)
+    
+    Enum.reduce(new_players, animations, fn player, acc ->
+      if player.id != current_player_id do
+        previous_deck = GameServer.get_player_deck(previous_game, player.id)
+        new_deck = GameServer.get_player_deck(new_game, player.id)
+        
+        if previous_deck && new_deck do
+          acc
+          |> check_other_player_changes(player.id, previous_deck, new_deck)
+        else
+          acc
+        end
+      else
+        acc
+      end
+    end)
+  end
+  
+  defp check_series_changes(animations, previous_deck, new_deck) do
+    series_count = min(map_size(previous_deck.series), map_size(new_deck.series))
+    
+    Enum.reduce(1..series_count, animations, fn serie_index, acc ->
+      previous_card = Map.get(previous_deck.series, serie_index)
+      new_card = Map.get(new_deck.series, serie_index)
+      
+      if previous_card != new_card do
+        Map.put(acc, "current_player_serie_#{serie_index}", true)
+      else
+        acc
+      end
+    end)
+  end
+  
+  defp check_ligretto_changes(animations, previous_deck, new_deck) do
+    previous_top = if Enum.empty?(previous_deck.ligretto), do: nil, else: hd(previous_deck.ligretto)
+    new_top = if Enum.empty?(new_deck.ligretto), do: nil, else: hd(new_deck.ligretto)
+    previous_count = length(previous_deck.ligretto)
+    new_count = length(new_deck.ligretto)
+    
+    if previous_top != new_top or previous_count != new_count do
+      Map.put(animations, "current_player_ligretto", true)
+    else
+      animations
+    end
+  end
+  
+  defp check_displayed_changes(animations, previous_deck, new_deck) do
+    previous_top = if Enum.empty?(previous_deck.displayed), do: nil, else: hd(previous_deck.displayed)
+    new_top = if Enum.empty?(new_deck.displayed), do: nil, else: hd(new_deck.displayed)
+    
+    if previous_top != new_top do
+      Map.put(animations, "current_player_displayed", true)
+    else
+      animations
+    end
+  end
+  
+  defp check_other_player_changes(animations, player_id, previous_deck, new_deck) do
+    animations
+    # Check other player's series
+    |> check_other_player_series(player_id, previous_deck, new_deck)
+    # Check other player's ligretto
+    |> check_other_player_ligretto(player_id, previous_deck, new_deck)
+    # Check other player's displayed
+    |> check_other_player_displayed(player_id, previous_deck, new_deck)
+  end
+  
+  defp check_other_player_series(animations, player_id, previous_deck, new_deck) do
+    series_count = min(map_size(previous_deck.series), map_size(new_deck.series))
+    
+    Enum.reduce(1..series_count, animations, fn serie_index, acc ->
+      previous_card = Map.get(previous_deck.series, serie_index)
+      new_card = Map.get(new_deck.series, serie_index)
+      
+      if previous_card != new_card do
+        Map.put(acc, "other_player_#{player_id}_serie_#{serie_index}", true)
+      else
+        acc
+      end
+    end)
+  end
+  
+  defp check_other_player_ligretto(animations, player_id, previous_deck, new_deck) do
+    previous_top = if Enum.empty?(previous_deck.ligretto), do: nil, else: hd(previous_deck.ligretto)
+    new_top = if Enum.empty?(new_deck.ligretto), do: nil, else: hd(new_deck.ligretto)
+    previous_count = length(previous_deck.ligretto)
+    new_count = length(new_deck.ligretto)
+    
+    if previous_top != new_top or previous_count != new_count do
+      Map.put(animations, "other_player_#{player_id}_ligretto", true)
+    else
+      animations
+    end
+  end
+  
+  defp check_other_player_displayed(animations, player_id, previous_deck, new_deck) do
+    previous_top = if Enum.empty?(previous_deck.displayed), do: nil, else: hd(previous_deck.displayed)
+    new_top = if Enum.empty?(new_deck.displayed), do: nil, else: hd(new_deck.displayed)
+    
+    if previous_top != new_top do
+      Map.put(animations, "other_player_#{player_id}_displayed", true)
+    else
+      animations
+    end
   end
 end

@@ -94,6 +94,12 @@ defmodule Crapetto3Web.GameTable do
     """
   end
 
+  attr :game, :any, required: true
+  attr :current_player, :any, default: nil
+  attr :current_player_data, :any, default: nil
+  attr :other_players_data, :list, default: []
+  attr :game_display, :any, required: true
+  attr :slot_animations, :map, default: %{}
   def game(assigns) do
     ~H"""
     <div class="max-w-6xl mx-auto p-4 grid grid-cols-4 gap-4 h-screen">
@@ -102,7 +108,10 @@ defmodule Crapetto3Web.GameTable do
           <div class="grid grid-cols-4 gap-2 max-w-md mx-auto">
             <%= for stack_id <- 1..16 do %>
               <div class="flex flex-col items-center">
-                <div class="w-24 h-36 border-2 border-gray-300 rounded flex items-center justify-center">
+                <div class={[
+                  "w-24 h-36 border-2 border-gray-300 rounded flex items-center justify-center transition-all duration-200",
+                  get_animation_class(@slot_animations, "central_stack_#{stack_id}")
+                ]}>
                   <%= if stack_data = Map.get(@game_display.stacks_data, stack_id) do %>
                     <%= if stack_data.top_card do %>
                       <.card card={stack_data.top_card} />
@@ -123,7 +132,10 @@ defmodule Crapetto3Web.GameTable do
               <div class="flex flex-row gap-2">
                 <%= for serie_index <- 1..@game_display.series_count do %>
                   <div class="flex flex-col items-center">
-                    <div class="w-16 h-24 rounded flex items-center justify-center bg-green-50">
+                    <div class={[
+                      "w-16 h-24 rounded flex items-center justify-center bg-green-50 transition-all duration-200",
+                      get_animation_class(@slot_animations, "current_player_serie_#{serie_index}")
+                    ]}>
                       <%= if card = Map.get(@current_player_data.deck.series, serie_index) do %>
                         <.card card={card} event={"serie_#{serie_index}"} />
                       <% else %>
@@ -137,7 +149,10 @@ defmodule Crapetto3Web.GameTable do
                 <% end %>
 
                 <div class="flex flex-col items-center">
-                  <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center bg-red-50">
+                  <div class={[
+                    "w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center bg-red-50 transition-all duration-200",
+                    get_animation_class(@slot_animations, "current_player_ligretto")
+                  ]}>
                     <%= if @current_player_data.ligretto_top do %>
                       <.card card={@current_player_data.ligretto_top} event="ligretto" />
                     <% else %>
@@ -151,7 +166,10 @@ defmodule Crapetto3Web.GameTable do
                 </div>
 
                 <div class="flex flex-col items-center">
-                  <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center">
+                  <div class={[
+                    "w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center transition-all duration-200",
+                    get_animation_class(@slot_animations, "current_player_displayed")
+                  ]}>
                     <%= if @current_player_data.displayed_top do %>
                       <.card card={@current_player_data.displayed_top} event="displayed" />
                     <% else %>
@@ -204,7 +222,10 @@ defmodule Crapetto3Web.GameTable do
               <div class="flex flex-row gap-1">
                 <%= for serie_index <- 1..@game_display.series_count do %>
                   <div class="flex flex-col items-center">
-                    <div class="w-6 h-8  rounded flex items-center justify-center text-xs bg-green-50">
+                    <div class={[
+                      "w-6 h-8 rounded flex items-center justify-center text-xs bg-green-50 transition-all duration-200",
+                      get_animation_class(@slot_animations, "other_player_#{player_data.player.id}_serie_#{serie_index}")
+                    ]}>
                       <%= if card = Map.get(player_data.deck.series, serie_index) do %>
                         <.card card={card} tiny={true} />
                       <% else %>
@@ -215,7 +236,10 @@ defmodule Crapetto3Web.GameTable do
                 <% end %>
 
                 <div class="flex flex-col items-center">
-                  <div class="w-6 h-8 border border-gray-300 rounded flex items-center justify-center text-xs bg-red-50">
+                  <div class={[
+                    "w-6 h-8 border border-gray-300 rounded flex items-center justify-center text-xs bg-red-50 transition-all duration-200",
+                    get_animation_class(@slot_animations, "other_player_#{player_data.player.id}_ligretto")
+                  ]}>
                     <%= if player_data.ligretto_top do %>
                       <.card card={player_data.ligretto_top} small={true} />
                     <% else %>
@@ -225,7 +249,10 @@ defmodule Crapetto3Web.GameTable do
                   <span class="text-xs text-gray-500">{player_data.ligretto_count}</span>
                 </div>
                 <div class="flex flex-col items-center">
-                  <div class="w-6 h-8  border border-gray-300 rounded flex items-center justify-center text-xs">
+                  <div class={[
+                    "w-6 h-8 border border-gray-300 rounded flex items-center justify-center text-xs transition-all duration-200",
+                    get_animation_class(@slot_animations, "other_player_#{player_data.player.id}_displayed")
+                  ]}>
                     <%= if player_data.displayed_top do %>
                       <.card card={player_data.displayed_top} small={true} />
                     <% else %>
@@ -285,6 +312,14 @@ defmodule Crapetto3Web.GameTable do
       :green -> "bg-green-500"
       :yellow -> "bg-yellow-500"
       _ -> "bg-gray-500"
+    end
+  end
+
+  defp get_animation_class(slot_animations, slot_key) do
+    if Map.get(slot_animations, slot_key, false) do
+      "animate-slot-flash"
+    else
+      ""
     end
   end
 

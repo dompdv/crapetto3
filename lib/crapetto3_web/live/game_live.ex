@@ -104,6 +104,7 @@ defmodule Crapetto3Web.GameLive do
               current_player_data={nil}
               other_players_data={@all_players_data}
               game_display={@game_display}
+              slot_animations={%{}}
             />
           <% end %>
 
