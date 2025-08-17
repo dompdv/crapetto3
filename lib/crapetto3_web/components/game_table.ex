@@ -1,7 +1,13 @@
 defmodule Crapetto3Web.GameTable do
+  @moduledoc """
+  LiveView components for rendering the Crapetto game board and related UI elements.
+
+  This module provides functions to render the game table, player decks, central stacks,
+  score displays, and other game-related interface components used across the application.
+  """
+
   # In Phoenix apps, the line is typically: use MyAppWeb, :html
   use Crapetto3Web, :html
-  alias Crapetto3.GameServer
 
   def game_table(assigns) do
     ~H"""
@@ -130,63 +136,63 @@ defmodule Crapetto3Web.GameTable do
                   </div>
                 <% end %>
 
-                  <div class="flex flex-col items-center">
-                    <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center bg-red-50">
-                      <%= if @current_player_data.ligretto_top do %>
-                        <.card card={@current_player_data.ligretto_top} event="ligretto" />
-                      <% else %>
-                        <span class="text-gray-400 text-xs">Vide</span>
-                      <% end %>
-                    </div>
-                    <span class="text-xs mt-1 font-bold">I</span>
-                    <span class="text-xs mt-1 font-bold">
-                      Ligretto ({@current_player_data.ligretto_count})
-                    </span>
-                  </div>
-
-                  <div class="flex flex-col items-center">
-                    <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center">
-                      <%= if @current_player_data.displayed_top do %>
-                        <.card card={@current_player_data.displayed_top} event="displayed" />
-                      <% else %>
-                        <span class="text-gray-400 text-xs">Vide</span>
-                      <% end %>
-                    </div>
-                    <span class="text-xs mt-1 font-bold">O</span>
-                    <span class="text-xs mt-1 font-bold">Deck</span>
-                  </div>
-
-                  <div class="flex flex-col items-center">
-                    <div
-                      class="w-16 h-24 rounded flex bg-black items-center justify-center"
-                      phx-click="show_three"
-                    >
-                      <span class=" text-white text-xs">Retourne</span>
-                    </div>
-                    <span class="text-xs mt-1 font-bold">P</span>
-                    <span class="text-xs mt-1 font-bold"></span>
-                  </div>
-
-                  <div class="flex flex-col items-center">
-                    <%= if @current_player_data.is_stuck do %>
-                      <div
-                        class="w-16 h-16 flex bg-orange-500 items-center justify-center cursor-pointer"
-                        phx-click="switch_stuck"
-                      >
-                        <span class="text-white text-xs text-center">Bloqué</span>
-                      </div>
+                <div class="flex flex-col items-center">
+                  <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center bg-red-50">
+                    <%= if @current_player_data.ligretto_top do %>
+                      <.card card={@current_player_data.ligretto_top} event="ligretto" />
                     <% else %>
-                      <div
-                        class="w-16 h-16 flex bg-gray-300 items-center justify-center cursor-pointer"
-                        phx-click="switch_stuck"
-                      >
-                        <span class="text-gray-800 text-xs text-center">Pas bloqué</span>
-                      </div>
+                      <span class="text-gray-400 text-xs">Vide</span>
                     <% end %>
-                    <span class="text-xs mt-1 font-bold"></span>
                   </div>
+                  <span class="text-xs mt-1 font-bold">I</span>
+                  <span class="text-xs mt-1 font-bold">
+                    Ligretto ({@current_player_data.ligretto_count})
+                  </span>
+                </div>
+
+                <div class="flex flex-col items-center">
+                  <div class="w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center">
+                    <%= if @current_player_data.displayed_top do %>
+                      <.card card={@current_player_data.displayed_top} event="displayed" />
+                    <% else %>
+                      <span class="text-gray-400 text-xs">Vide</span>
+                    <% end %>
+                  </div>
+                  <span class="text-xs mt-1 font-bold">O</span>
+                  <span class="text-xs mt-1 font-bold">Deck</span>
+                </div>
+
+                <div class="flex flex-col items-center">
+                  <div
+                    class="w-16 h-24 rounded flex bg-black items-center justify-center"
+                    phx-click="show_three"
+                  >
+                    <span class=" text-white text-xs">Retourne</span>
+                  </div>
+                  <span class="text-xs mt-1 font-bold">P</span>
+                  <span class="text-xs mt-1 font-bold"></span>
+                </div>
+
+                <div class="flex flex-col items-center">
+                  <%= if @current_player_data.is_stuck do %>
+                    <div
+                      class="w-16 h-16 flex bg-orange-500 items-center justify-center cursor-pointer"
+                      phx-click="switch_stuck"
+                    >
+                      <span class="text-white text-xs text-center">Bloqué</span>
+                    </div>
+                  <% else %>
+                    <div
+                      class="w-16 h-16 flex bg-gray-300 items-center justify-center cursor-pointer"
+                      phx-click="switch_stuck"
+                    >
+                      <span class="text-gray-800 text-xs text-center">Pas bloqué</span>
+                    </div>
+                  <% end %>
+                  <span class="text-xs mt-1 font-bold"></span>
                 </div>
               </div>
+            </div>
           </div>
         <% end %>
       </div>
@@ -243,7 +249,7 @@ defmodule Crapetto3Web.GameTable do
   # Helper component to render a card
   defp card(assigns) do
     {_player_id, color, number} = assigns.card
-    
+
     # Pre-compute all CSS classes
     card_classes = [
       "text-white rounded font-bold flex items-center justify-center w-full h-full",
@@ -251,7 +257,7 @@ defmodule Crapetto3Web.GameTable do
       get_bg_color_class(color)
     ]
 
-    assigns = 
+    assigns =
       assigns
       |> assign(:card_classes, card_classes)
       |> assign(:number, number)
@@ -282,18 +288,18 @@ defmodule Crapetto3Web.GameTable do
     end
   end
 
+  defp get_player_pseudo_name(player_id, players_full) do
+    case Enum.find(players_full, fn p -> p.id == player_id end) do
+      nil -> player_id
+      player -> player.pseudo
+    end
+  end
+
   def score_table(assigns) do
     # Use preprocessed data
     rounds_history = assigns.game_display.match_stats.rounds_history
     players_full = assigns.game_display.players_full
-
-    # Helper function to get player pseudo
-    get_player_pseudo = fn player_id ->
-      case Enum.find(players_full, fn p -> p.id == player_id end) do
-        nil -> player_id
-        player -> player.pseudo
-      end
-    end
+    get_player_pseudo = &get_player_pseudo_name(&1, players_full)
 
     assigns = assign(assigns, :rounds_history, rounds_history)
     assigns = assign(assigns, :players_full, players_full)
@@ -434,5 +440,4 @@ defmodule Crapetto3Web.GameTable do
         |> Enum.with_index(1)
     end
   end
-
 end

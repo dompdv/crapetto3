@@ -18,8 +18,8 @@ defmodule Crapetto3Web.GameLive do
         Phoenix.PubSub.subscribe(Crapetto3.PubSub, "game:#{game_id}")
       end
 
-      socket = 
-        socket 
+      socket =
+        socket
         |> assign(game: game, game_id: game_id, countdown: nil)
         |> prepare_game_display_data()
 
@@ -108,11 +108,7 @@ defmodule Crapetto3Web.GameLive do
           <% end %>
 
           <%= if @game_display.game_state == :round_over do %>
-            <.score_table
-              game={@game}
-              current_player={nil}
-              game_display={@game_display}
-            />
+            <.score_table game={@game} current_player={nil} game_display={@game_display} />
           <% end %>
           <%= if @game_display.game_state == :over do %>
             <div class="mt-6 text-center">
@@ -121,10 +117,7 @@ defmodule Crapetto3Web.GameLive do
               </button>
             </div>
 
-            <.score_table
-              game={@game}
-              game_display={@game_display}
-            />
+            <.score_table game={@game} game_display={@game_display} />
           <% end %>
         </div>
       </div>
@@ -145,15 +138,17 @@ defmodule Crapetto3Web.GameLive do
     }
 
     # For spectators, prepare all players data
-    all_players_data = 
+    all_players_data =
       GameServer.players_full(game)
       |> Enum.map(fn player ->
         deck = GameServer.get_player_deck(game, player.id)
+
         %{
           player: player,
           deck: deck,
           ligretto_count: if(deck, do: length(deck.ligretto), else: 0),
-          displayed_top: if(deck && length(deck.displayed) > 0, do: hd(deck.displayed), else: nil),
+          displayed_top:
+            if(deck && length(deck.displayed) > 0, do: hd(deck.displayed), else: nil),
           ligretto_top: if(deck && length(deck.ligretto) > 0, do: hd(deck.ligretto), else: nil)
         }
       end)
@@ -165,10 +160,11 @@ defmodule Crapetto3Web.GameLive do
 
   defp prepare_stacks_data(game) do
     stacks = GameServer.stacks(game)
+
     for stack_id <- 1..16, into: %{} do
       stack = Map.get(stacks, stack_id, [])
-      top_card = if length(stack) > 0, do: hd(stack), else: nil
-      {stack_id, %{top_card: top_card, is_empty: length(stack) == 0}}
+      top_card = if not Enum.empty?(stack), do: hd(stack), else: nil
+      {stack_id, %{top_card: top_card, is_empty: Enum.empty?(stack)}}
     end
   end
 

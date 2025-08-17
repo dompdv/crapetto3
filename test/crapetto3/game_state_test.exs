@@ -75,7 +75,7 @@ defmodule Crapetto3.GameStateTest do
 
     test "add_player/2 prevents duplicate pseudos", %{game_state: game_state} do
       {:ok, game_state, _} = GameState.add_player(game_state, "Alice")
-      
+
       assert {:error, :pseudo_taken} = GameState.add_player(game_state, "Alice")
       assert {:error, :pseudo_taken} = GameState.add_player(game_state, "alice")
       assert {:error, :pseudo_taken} = GameState.add_player(game_state, "ALICE")
@@ -122,7 +122,7 @@ defmodule Crapetto3.GameStateTest do
 
     test "player_stuck?/2 checks if player is stuck", %{game_state: game_state} do
       {:ok, game_state, player} = GameState.add_player(game_state, "Alice")
-      
+
       assert GameState.player_stuck?(game_state, player.id) == false
     end
   end
@@ -143,13 +143,17 @@ defmodule Crapetto3.GameStateTest do
       assert map_size(updated_game.players_scores) == 2
     end
 
-    test "start_new_round/1 transitions to :round_playing and initializes game components", %{game_state: game_state} do
+    test "start_new_round/1 transitions to :round_playing and initializes game components", %{
+      game_state: game_state
+    } do
       game_state = GameState.start_game(game_state)
       updated_game = GameState.start_new_round(game_state)
 
       assert GameState.state(updated_game) == :round_playing
-      assert updated_game.series == 5  # 2 players = 5 series
-      assert map_size(updated_game.stacks) == 8  # 2 players * 4 = 8 stacks
+      # 2 players = 5 series
+      assert updated_game.series == 5
+      # 2 players * 4 = 8 stacks
+      assert map_size(updated_game.stacks) == 8
       assert map_size(updated_game.players_decks) == 2
       assert MapSet.size(updated_game.stuck_players) == 0
     end
@@ -187,17 +191,26 @@ defmodule Crapetto3.GameStateTest do
       {:ok, game_state: game_state, alice: alice, bob: bob}
     end
 
-    test "playable?/2 returns true for cards with value 1", %{game_state: game_state, alice: alice} do
+    test "playable?/2 returns true for cards with value 1", %{
+      game_state: game_state,
+      alice: alice
+    } do
       card = {alice.id, :red, 1}
       assert GameState.playable?(game_state, card) == true
     end
 
-    test "playable?/2 returns false for cards > 1 when no matching stacks", %{game_state: game_state, alice: alice} do
+    test "playable?/2 returns false for cards > 1 when no matching stacks", %{
+      game_state: game_state,
+      alice: alice
+    } do
       card = {alice.id, :red, 5}
       assert GameState.playable?(game_state, card) == false
     end
 
-    test "show_three/2 moves cards from deck to displayed", %{game_state: game_state, alice: alice} do
+    test "show_three/2 moves cards from deck to displayed", %{
+      game_state: game_state,
+      alice: alice
+    } do
       initial_deck = GameState.get_player_deck(game_state, alice.id)
       initial_deck_size = length(initial_deck.deck)
       initial_displayed_size = length(initial_deck.displayed)
@@ -210,28 +223,44 @@ defmodule Crapetto3.GameStateTest do
       assert length(updated_deck.displayed) == initial_displayed_size + cards_moved
     end
 
-    test "show_three/2 handles empty deck by reversing displayed cards", %{game_state: game_state, alice: alice} do
+    test "show_three/2 handles empty deck by reversing displayed cards", %{
+      game_state: game_state,
+      alice: alice
+    } do
       # Empty the deck first
       player_deck = GameState.get_player_deck(game_state, alice.id)
       empty_deck_state = %{player_deck | deck: [], displayed: [:card1, :card2, :card3]}
-      game_state = %{game_state | players_decks: Map.put(game_state.players_decks, alice.id, empty_deck_state)}
+
+      game_state = %{
+        game_state
+        | players_decks: Map.put(game_state.players_decks, alice.id, empty_deck_state)
+      }
 
       updated_game = GameState.show_three(game_state, alice.id)
       updated_deck = GameState.get_player_deck(updated_game, alice.id)
 
       # When deck is empty, displayed cards are reversed to deck, then up to 3 cards are turned back to displayed
-      assert length(updated_deck.deck) == 0  # All cards moved back to displayed
-      assert length(updated_deck.displayed) == 3  # All 3 cards are now displayed
+      # All cards moved back to displayed
+      assert Enum.empty?(updated_deck.deck)
+      # All 3 cards are now displayed
+      assert length(updated_deck.displayed) == 3
       # The cards end up back in their original order after the double reversal
       assert updated_deck.displayed == [:card1, :card2, :card3]
     end
 
-    test "play_ligretto/2 successfully plays top ligretto card", %{game_state: game_state, alice: alice} do
+    test "play_ligretto/2 successfully plays top ligretto card", %{
+      game_state: game_state,
+      alice: alice
+    } do
       # Set up a playable card (value 1) on top of ligretto
       player_deck = GameState.get_player_deck(game_state, alice.id)
       playable_card = {alice.id, :red, 1}
       updated_deck = %{player_deck | ligretto: [playable_card | tl(player_deck.ligretto)]}
-      game_state = %{game_state | players_decks: Map.put(game_state.players_decks, alice.id, updated_deck)}
+
+      game_state = %{
+        game_state
+        | players_decks: Map.put(game_state.players_decks, alice.id, updated_deck)
+      }
 
       initial_ligretto_size = length(updated_deck.ligretto)
 
@@ -245,17 +274,28 @@ defmodule Crapetto3.GameStateTest do
     test "play_ligretto/2 fails with empty ligretto", %{game_state: game_state, alice: alice} do
       player_deck = GameState.get_player_deck(game_state, alice.id)
       empty_ligretto_deck = %{player_deck | ligretto: []}
-      game_state = %{game_state | players_decks: Map.put(game_state.players_decks, alice.id, empty_ligretto_deck)}
+
+      game_state = %{
+        game_state
+        | players_decks: Map.put(game_state.players_decks, alice.id, empty_ligretto_deck)
+      }
 
       assert {:error, _} = GameState.play_ligretto(game_state, alice.id)
     end
 
-    test "play_serie/3 successfully plays card from series", %{game_state: game_state, alice: alice} do
+    test "play_serie/3 successfully plays card from series", %{
+      game_state: game_state,
+      alice: alice
+    } do
       player_deck = GameState.get_player_deck(game_state, alice.id)
       playable_card = {alice.id, :red, 1}
       updated_series = Map.put(player_deck.series, 1, playable_card)
       updated_deck = %{player_deck | series: updated_series}
-      game_state = %{game_state | players_decks: Map.put(game_state.players_decks, alice.id, updated_deck)}
+
+      game_state = %{
+        game_state
+        | players_decks: Map.put(game_state.players_decks, alice.id, updated_deck)
+      }
 
       {:ok, updated_game} = GameState.play_serie(game_state, alice.id, 1)
       _final_deck = GameState.get_player_deck(updated_game, alice.id)
@@ -271,11 +311,18 @@ defmodule Crapetto3.GameStateTest do
       assert {:error, _} = GameState.play_serie(game_state, alice.id, 999)
     end
 
-    test "play_displayed/2 successfully plays top displayed card", %{game_state: game_state, alice: alice} do
+    test "play_displayed/2 successfully plays top displayed card", %{
+      game_state: game_state,
+      alice: alice
+    } do
       player_deck = GameState.get_player_deck(game_state, alice.id)
       playable_card = {alice.id, :red, 1}
       updated_deck = %{player_deck | displayed: [playable_card]}
-      game_state = %{game_state | players_decks: Map.put(game_state.players_decks, alice.id, updated_deck)}
+
+      game_state = %{
+        game_state
+        | players_decks: Map.put(game_state.players_decks, alice.id, updated_deck)
+      }
 
       {:ok, updated_game} = GameState.play_displayed(game_state, alice.id)
       final_deck = GameState.get_player_deck(updated_game, alice.id)
@@ -284,10 +331,17 @@ defmodule Crapetto3.GameStateTest do
       assert updated_game.last_stack_played != nil
     end
 
-    test "play_displayed/2 fails with empty displayed pile", %{game_state: game_state, alice: alice} do
+    test "play_displayed/2 fails with empty displayed pile", %{
+      game_state: game_state,
+      alice: alice
+    } do
       player_deck = GameState.get_player_deck(game_state, alice.id)
       empty_displayed_deck = %{player_deck | displayed: []}
-      game_state = %{game_state | players_decks: Map.put(game_state.players_decks, alice.id, empty_displayed_deck)}
+
+      game_state = %{
+        game_state
+        | players_decks: Map.put(game_state.players_decks, alice.id, empty_displayed_deck)
+      }
 
       assert {:error, _} = GameState.play_displayed(game_state, alice.id)
     end
@@ -302,7 +356,11 @@ defmodule Crapetto3.GameStateTest do
       {:ok, game_state: game_state, alice: alice, bob: bob}
     end
 
-    test "compute_scores_for_round/1 calculates scores correctly", %{game_state: game_state, alice: alice, bob: bob} do
+    test "compute_scores_for_round/1 calculates scores correctly", %{
+      game_state: game_state,
+      alice: alice,
+      bob: bob
+    } do
       # Set up a scenario with cards in stacks and ligretto
       stacks = %{
         1 => [{alice.id, :red, 1}, {alice.id, :red, 2}],
@@ -310,17 +368,18 @@ defmodule Crapetto3.GameStateTest do
         3 => [],
         4 => []
       }
-      
+
       alice_deck = GameState.get_player_deck(game_state, alice.id)
       bob_deck = GameState.get_player_deck(game_state, bob.id)
-      
+
       # Alice has 3 cards remaining in ligretto, Bob has 5
       alice_deck = %{alice_deck | ligretto: [:card1, :card2, :card3]}
       bob_deck = %{bob_deck | ligretto: [:card1, :card2, :card3, :card4, :card5]}
-      
-      game_state = %{game_state | 
-        stacks: stacks,
-        players_decks: %{alice.id => alice_deck, bob.id => bob_deck}
+
+      game_state = %{
+        game_state
+        | stacks: stacks,
+          players_decks: %{alice.id => alice_deck, bob.id => bob_deck}
       }
 
       scores = GameState.compute_scores_for_round(game_state)
@@ -329,23 +388,32 @@ defmodule Crapetto3.GameStateTest do
       # Bob: 1 card in stacks - 2 * 5 ligretto = 1 - 10 = -9
       assert scores.round_scores[alice.id] == -4
       assert scores.round_scores[bob.id] == -9
-      assert scores.round_winner == alice.id  # Higher score wins
+      # Higher score wins
+      assert scores.round_winner == alice.id
     end
 
-    test "match_over?/1 returns true when score_to_win is reached", %{game_state: game_state, alice: alice} do
+    test "match_over?/1 returns true when score_to_win is reached", %{
+      game_state: game_state,
+      alice: alice
+    } do
       # Set scores where Alice reaches the target
-      game_state = %{game_state | 
-        players_scores: %{alice.id => 100, "bob" => 50},
-        score_to_win: 99
+      game_state = %{
+        game_state
+        | players_scores: %{alice.id => 100, "bob" => 50},
+          score_to_win: 99
       }
 
       assert GameState.match_over?(game_state) == true
     end
 
-    test "match_over?/1 returns false when no player reaches score_to_win", %{game_state: game_state, alice: alice} do
-      game_state = %{game_state | 
-        players_scores: %{alice.id => 50, "bob" => 60},
-        score_to_win: 99
+    test "match_over?/1 returns false when no player reaches score_to_win", %{
+      game_state: game_state,
+      alice: alice
+    } do
+      game_state = %{
+        game_state
+        | players_scores: %{alice.id => 50, "bob" => 60},
+          score_to_win: 99
       }
 
       assert GameState.match_over?(game_state) == false
@@ -356,6 +424,7 @@ defmodule Crapetto3.GameStateTest do
         %{round_winner: "alice", round_scores: %{}},
         %{round_winner: "bob", round_scores: %{}}
       ]
+
       game_state = %{game_state | rounds_history: rounds_history}
 
       stats = GameState.match_stats(game_state)
@@ -375,7 +444,10 @@ defmodule Crapetto3.GameStateTest do
       {:ok, game_state: game_state, alice: alice, bob: bob}
     end
 
-    test "switch_stuck_player/2 toggles player stuck status", %{game_state: game_state, alice: alice} do
+    test "switch_stuck_player/2 toggles player stuck status", %{
+      game_state: game_state,
+      alice: alice
+    } do
       # Initially not stuck
       assert GameState.player_stuck?(game_state, alice.id) == false
 
@@ -388,7 +460,11 @@ defmodule Crapetto3.GameStateTest do
       assert GameState.player_stuck?(updated_game, alice.id) == false
     end
 
-    test "trigger_global_reshuffling/1 reshuffles when all players are stuck", %{game_state: game_state, alice: alice, bob: bob} do
+    test "trigger_global_reshuffling/1 reshuffles when all players are stuck", %{
+      game_state: game_state,
+      alice: alice,
+      bob: bob
+    } do
       # Mark both players as stuck
       game_state = GameState.switch_stuck_player(game_state, alice.id)
       game_state = GameState.switch_stuck_player(game_state, bob.id)
@@ -409,7 +485,10 @@ defmodule Crapetto3.GameStateTest do
       assert updated_bob_deck.displayed == []
     end
 
-    test "trigger_global_reshuffling/1 does nothing when not all players are stuck", %{game_state: game_state, alice: alice} do
+    test "trigger_global_reshuffling/1 does nothing when not all players are stuck", %{
+      game_state: game_state,
+      alice: alice
+    } do
       # Mark only one player as stuck
       game_state = GameState.switch_stuck_player(game_state, alice.id)
 
@@ -435,8 +514,10 @@ defmodule Crapetto3.GameStateTest do
       deck = GameState.get_player_deck(game_state, alice.id)
 
       # Each player should have 40 cards total (10 each of 4 colors)
-      total_cards = length(deck.deck) + length(deck.ligretto) + 
-                   length(deck.displayed) + length(Map.values(deck.series))
+      total_cards =
+        length(deck.deck) + length(deck.ligretto) +
+          length(deck.displayed) + length(Map.values(deck.series))
+
       assert total_cards == 40
 
       # Ligretto should have 10 cards
@@ -455,10 +536,12 @@ defmodule Crapetto3.GameStateTest do
 
       # Should have numbers 1-10 for each color
       for color <- colors do
-        numbers = all_cards 
-                 |> Enum.filter(fn {_, c, _} -> c == color end)
-                 |> Enum.map(fn {_, _, number} -> number end)
-                 |> Enum.sort()
+        numbers =
+          all_cards
+          |> Enum.filter(fn {_, c, _} -> c == color end)
+          |> Enum.map(fn {_, _, number} -> number end)
+          |> Enum.sort()
+
         assert numbers == Enum.to_list(1..10)
       end
     end
@@ -482,12 +565,19 @@ defmodule Crapetto3.GameStateTest do
       {:ok, game_state: game_state, alice: alice, bob: bob}
     end
 
-    test "winning move transitions to :round_over when ligretto is empty", %{game_state: game_state, alice: alice} do
+    test "winning move transitions to :round_over when ligretto is empty", %{
+      game_state: game_state,
+      alice: alice
+    } do
       # Set up Alice with only one card in ligretto
       player_deck = GameState.get_player_deck(game_state, alice.id)
       winning_card = {alice.id, :red, 1}
       updated_deck = %{player_deck | ligretto: [winning_card]}
-      game_state = %{game_state | players_decks: Map.put(game_state.players_decks, alice.id, updated_deck)}
+
+      game_state = %{
+        game_state
+        | players_decks: Map.put(game_state.players_decks, alice.id, updated_deck)
+      }
 
       # Play the last ligretto card
       {:ok, updated_game} = GameState.play_ligretto(game_state, alice.id)
@@ -497,11 +587,16 @@ defmodule Crapetto3.GameStateTest do
       assert length(updated_game.rounds_history) == 1
     end
 
-    test "game transitions to :over when score_to_win is reached", %{game_state: game_state, alice: alice, bob: bob} do
+    test "game transitions to :over when score_to_win is reached", %{
+      game_state: game_state,
+      alice: alice,
+      bob: bob
+    } do
       # Set up a game where Alice will reach the winning score
-      game_state = %{game_state | 
-        players_scores: %{alice.id => 95, bob.id => 50},
-        score_to_win: 99
+      game_state = %{
+        game_state
+        | players_scores: %{alice.id => 95, bob.id => 50},
+          score_to_win: 99
       }
 
       # Set up Alice with one card in ligretto and a good stack position
@@ -509,13 +604,14 @@ defmodule Crapetto3.GameStateTest do
       bob_deck = GameState.get_player_deck(game_state, bob.id)
       winning_card = {alice.id, :red, 1}
       updated_deck = %{player_deck | ligretto: [winning_card]}
-      
+
       # Set up stacks to give Alice enough points
       stacks = %{1 => [], 2 => [], 3 => [], 4 => []}
-      
-      game_state = %{game_state | 
-        players_decks: %{alice.id => updated_deck, bob.id => bob_deck},
-        stacks: stacks
+
+      game_state = %{
+        game_state
+        | players_decks: %{alice.id => updated_deck, bob.id => bob_deck},
+          stacks: stacks
       }
 
       # Play the winning move

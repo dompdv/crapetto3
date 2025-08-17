@@ -1,4 +1,12 @@
 defmodule Crapetto3.GameState do
+  @moduledoc """
+  Core game state management and logic for Crapetto multiplayer card game.
+
+  This module manages the complete game state including players, cards, stacks,
+  and game flow transitions through states: :joining → :round_pending → :round_playing → :round_over → :over.
+  Handles card movements, player actions, scoring, and all game rules enforcement.
+  """
+
   @enforce_keys [:id]
 
   alias Crapetto3.Player
@@ -274,7 +282,7 @@ defmodule Crapetto3.GameState do
 
     # nothing to turn. The diplayed deck becomes the deck (after being reversed)
     {displayed, deck} =
-      if length(deck) == 0, do: {[], Enum.reverse(displayed)}, else: {displayed, deck}
+      if Enum.empty?(deck), do: {[], Enum.reverse(displayed)}, else: {displayed, deck}
 
     # turn 3 cards (or less if there is less than 3 cards in the deck)
     {new_displayed, new_deck} =

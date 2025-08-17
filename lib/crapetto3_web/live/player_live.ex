@@ -295,39 +295,20 @@ defmodule Crapetto3Web.PlayerLive do
 
   defp prepare_stacks_data(game) do
     stacks = GameServer.stacks(game)
+
     for stack_id <- 1..16, into: %{} do
       stack = Map.get(stacks, stack_id, [])
-      top_card = if length(stack) > 0, do: hd(stack), else: nil
-      {stack_id, %{top_card: top_card, is_empty: length(stack) == 0}}
+      top_card = if not Enum.empty?(stack), do: hd(stack), else: nil
+      {stack_id, %{top_card: top_card, is_empty: Enum.empty?(stack)}}
     end
   end
 
-  defp prepare_player_deck_data(%{assigns: %{game: game, current_player: current_player}} = socket) do
+  defp prepare_player_deck_data(
+         %{assigns: %{game: game, current_player: current_player}} = socket
+       ) do
     if current_player do
-      current_deck = GameServer.get_player_deck(game, current_player.id)
-      player_stuck = GameServer.player_stuck?(game, current_player.id)
-      
-      current_player_data = %{
-        deck: current_deck,
-        is_stuck: player_stuck,
-        ligretto_count: if(current_deck, do: length(current_deck.ligretto), else: 0),
-        displayed_top: if(current_deck && length(current_deck.displayed) > 0, do: hd(current_deck.displayed), else: nil),
-        ligretto_top: if(current_deck && length(current_deck.ligretto) > 0, do: hd(current_deck.ligretto), else: nil)
-      }
-
-      other_players_data = 
-        GameServer.players_full(game)
-        |> Enum.filter(&(&1.id != current_player.id))
-        |> Enum.map(fn player ->
-          deck = GameServer.get_player_deck(game, player.id)
-          %{
-            player: player,
-            deck: deck,
-            ligretto_count: if(deck, do: length(deck.ligretto), else: 0),
-            displayed_top: if(deck && length(deck.displayed) > 0, do: hd(deck.displayed), else: nil),
-            ligretto_top: if(deck && length(deck.ligretto) > 0, do: hd(deck.ligretto), else: nil)
-          }
-        end)
+      current_player_data = build_current_player_data(game, current_player)
+      other_players_data = build_other_players_data(game, current_player.id)
 
       socket
       |> assign(:current_player_data, current_player_data)
@@ -337,6 +318,52 @@ defmodule Crapetto3Web.PlayerLive do
       |> assign(:current_player_data, nil)
       |> assign(:other_players_data, [])
     end
+  end
+
+  defp build_current_player_data(game, current_player) do
+    current_deck = GameServer.get_player_deck(game, current_player.id)
+    player_stuck = GameServer.player_stuck?(game, current_player.id)
+
+    %{
+      deck: current_deck,
+      is_stuck: player_stuck,
+      ligretto_count: get_ligretto_count(current_deck),
+      displayed_top: get_displayed_top(current_deck),
+      ligretto_top: get_ligretto_top(current_deck)
+    }
+  end
+
+  defp build_other_players_data(game, current_player_id) do
+    GameServer.players_full(game)
+    |> Enum.filter(&(&1.id != current_player_id))
+    |> Enum.map(&build_other_player_data(game, &1))
+  end
+
+  defp build_other_player_data(game, player) do
+    deck = GameServer.get_player_deck(game, player.id)
+
+    %{
+      player: player,
+      deck: deck,
+      ligretto_count: get_ligretto_count(deck),
+      displayed_top: get_displayed_top(deck),
+      ligretto_top: get_ligretto_top(deck)
+    }
+  end
+
+  defp get_ligretto_count(deck) when is_nil(deck), do: 0
+  defp get_ligretto_count(deck), do: length(deck.ligretto)
+
+  defp get_displayed_top(deck) when is_nil(deck), do: nil
+
+  defp get_displayed_top(deck) do
+    if not Enum.empty?(deck.displayed), do: hd(deck.displayed), else: nil
+  end
+
+  defp get_ligretto_top(deck) when is_nil(deck), do: nil
+
+  defp get_ligretto_top(deck) do
+    if not Enum.empty?(deck.ligretto), do: hd(deck.ligretto), else: nil
   end
 
   defp format_datetime(datetime) do
