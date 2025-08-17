@@ -1,7 +1,9 @@
-# Crapetto3 - Claude Context
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
-Crapetto3 is a digital implementation of the Ligretto card game built with Elixir/Phoenix LiveView. It's a real-time multiplayer card game where players race to empty their "ligretto" pile by playing cards on shared central stacks.
+Crapetto3 is a real-time multiplayer implementation of the Ligretto card game built with Elixir/Phoenix LiveView. Players race to empty their "ligretto" pile by playing cards on shared central stacks in a fast-paced, competitive environment.
 
 ## Key Technologies
 - **Backend**: Elixir/Phoenix LiveView
@@ -9,105 +11,101 @@ Crapetto3 is a digital implementation of the Ligretto card game built with Elixi
 - **Real-time**: Phoenix PubSub for multiplayer synchronization
 - **Process Management**: OTP GenServers for game state management
 
-## Project Structure
-```
-├── lib/crapetto3/          # Core game logic
-│   ├── game.ex            # Main game state & rules (primary file)
-│   ├── game_server.ex     # GenServer for individual games  
-│   ├── game_supervisor.ex # Supervises game servers
-│   ├── player.ex          # Player data structure
-│   └── game_state.ex      # Legacy file (being phased out)
-├── lib/crapetto3_web/     # Phoenix web interface
-│   ├── live/
-│   │   ├── game_live.ex   # Game interface (player/spectator modes)
-│   │   └── home_live.ex   # Home page for creating/joining games
-│   └── router.ex          # Route definitions
-├── config/                # Environment configuration
-└── assets/                # Frontend assets (TailwindCSS)
-```
-
 ## Development Commands
 
 ### Setup & Running
 ```bash
-# Install dependencies
+# Install dependencies and setup assets
 mix setup
 
 # Start development server
 mix phx.server
 
-# Start with IEx console
+# Start with IEx console for debugging
 iex -S mix phx.server
 
 # Run tests
 mix test
+
+# Run a specific test file
+mix test test/path/to/test_file.exs
+
+# Run a specific test
+mix test test/path/to/test_file.exs:line_number
 ```
 
 ### Code Quality
 ```bash
-# Format code
+# Format code according to Elixir standards
 mix format
 
-# Check for issues
+# Run static code analysis
 mix credo
+
+# Check for issues (lint equivalent)
+mix credo --strict
 ```
 
-## Current Development Status
+### Assets
+```bash
+# Install frontend dependencies if missing
+mix assets.setup
 
-### ✅ Implemented
-- Core game mechanics and rules in `lib/crapetto3/game.ex`
-- Player management system
-- Game state management (pending/running/hold/finished/over/overall_over)
-- Real-time multiplayer lobby
-- Player vs spectator modes
-- Invitation system
-- Basic LiveView interface
+# Build assets for development
+mix assets.build
 
-### ❌ Missing (Next Steps)
-- **Critical**: Actual card playing UI - players can't interact with cards yet
-- Game board visualization showing:
-  - Player's ligretto pile, hand deck, displayed cards, series slots
-  - Shared central stacks (12 stacks)
-  - Card drag & drop or click-to-play mechanics
-- Real gameplay event handlers in GameLive
-- Card movement animations
-- Game end conditions and scoring display
+# Build and minify assets for production
+mix assets.deploy
+```
 
-## Key Files to Understand
+## Core Architecture
 
-1. **`lib/crapetto3/game.ex`** - The heart of the game logic
-   - Contains all game rules and card mechanics
-   - Functions like `play_ligretto/2`, `play_serie/3`, `play_displayed/2`
-   - Game state transitions and scoring
+### Game Process Architecture
+The application uses a sophisticated OTP supervision tree to manage game instances:
 
-2. **`lib/crapetto3_web/live/game_live.ex`** - Main game interface
-   - Currently only handles lobby functions (join/start/stop/pause)
-   - Missing: card play event handlers
+- **Crapetto3.Application**: Root supervisor that starts core services
+- **Crapetto3.GameSupervisor**: DynamicSupervisor managing individual game processes
+- **Crapetto3.GameServer**: GenServer managing a single game instance with state delegation
+- **Crapetto3.GameRegistry**: Registry for game process lookup by game_id
+- **Phoenix.PubSub**: Real-time communication between players
 
-3. **`lib/crapetto3/game_server.ex`** - Game process management
-   - GenServer handling individual game instances
-   - PubSub notifications for real-time updates
+Each game runs as an isolated GenServer process, automatically cleaned up after inactivity (20 minutes timeout, checked every minute).
 
-## Game Rules Summary
-- Each player: 40 cards (4 colors × 10 numbers)
-- Goal: Empty the 10-card "ligretto" pile first
-- Card areas per player:
-  - Ligretto pile (face down, goal to empty)
-  - Hand deck (face down)
-  - Displayed cards (up to 3 from hand)
-  - Series slots (3-5 depending on player count)
-- Shared stacks: 12 central stacks where all players play
-- Cards must be played in ascending order by color on stacks
-- Scoring: +1 per card played, -2 per card left in ligretto
+### LiveView Architecture
+The frontend uses Phoenix LiveView for real-time multiplayer interaction:
 
-## Development Notes
-- The game logic is complete but UI is just a lobby
-- Uses Phoenix LiveView for real-time updates (no separate WebSocket handling needed)
-- Player locking mechanism prevents too-rapid card plays
-- Supports 3-4 players (2-player variant rules exist but not implemented)
-- Multiple rounds until someone reaches 100 points
+- **PlayerLive**: Individual player interface with card interactions and keyboard controls
+- **GameLive**: Spectator interface for viewing games
+- **HomeLive**: Game creation and joining interface
+- **GameTable**: Shared component for game board rendering
 
-## Helpful Context
-- This is a French project (comments and UI in French)
-- "Crapette" is the French name for similar solitaire games
-- "Ligretto" is the commercial name of this specific fast-paced variant
+### Game State Management
+Game logic is centralized in core modules:
+
+- **GameState**: Main game rules, card mechanics, and state transitions
+- **Player**: Player data structure and operations
+- **GameServer**: Process wrapper with delegation to GameState functions
+
+### Key Patterns
+
+**Process Communication**: Games communicate via PubSub broadcasts (`"game:#{game_id}"`) for real-time updates.
+
+**State Delegation**: GameServer delegates game logic calls to GameState module using a delegated functions pattern.
+
+**LiveView Events**: Player actions trigger LiveView events that call GameServer functions, which update state and broadcast changes.
+
+**Keyboard Controls**: AZERTY layout mapping (A,Z,E,R,T + I,O,P) for fast card play during `:round_playing` state only.
+
+## Game Flow & States
+Games progress through these states: `:joining` → `:round_pending` → `:round_playing` → `:round_over` → `:over`
+
+## URLs & Routes
+- `/` - Home page (create game)
+- `/game/:game_id` - Spectator view & Join game
+- `/game/:game_id/:player_id` - Player interface
+- `/dev/dashboard` - LiveDashboard (development only)
+
+## Important Development Notes
+- Games auto-expire after 1 hour of runtime or 20 minutes of inactivity
+- Real-time updates use Phoenix PubSub, no separate WebSocket handling needed
+- The game supports 2-4 players with different series slot counts based on player count
