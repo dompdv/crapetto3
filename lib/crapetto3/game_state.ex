@@ -41,8 +41,6 @@ defmodule Crapetto3.GameState do
     last_stack_played: nil,
     # Number of series for each player (depends of the number of players as stated by the rules)
     series: 0,
-    # %{id_player => countdown to be released}. Start at 10
-    players_lock: %{},
     # MapSet of stuck players
     stuck_players: MapSet.new(),
     # %{id_player => score}
@@ -112,10 +110,6 @@ defmodule Crapetto3.GameState do
     %__MODULE__{game_state | series: new_series}
   end
 
-  defp set_players_lock(%__MODULE__{} = game_state, new_players_lock) do
-    %__MODULE__{game_state | players_lock: new_players_lock}
-  end
-
   defp set_stuck_players(%__MODULE__{} = game_state, stuck_players) do
     %__MODULE__{game_state | stuck_players: stuck_players}
   end
@@ -181,7 +175,6 @@ defmodule Crapetto3.GameState do
     |> initialize_series()
     |> initialize_players_decks()
     |> initialize_stacks()
-    |> initialize_players_lock()
     |> reset_stuck_players()
     |> update_last_event()
   end
@@ -460,11 +453,6 @@ defmodule Crapetto3.GameState do
     set_stacks(game_state, stacks)
   end
 
-  defp initialize_players_lock(%__MODULE__{} = game_state) do
-    locks = for x <- game_state.players, into: %{}, do: {x, 10}
-    set_players_lock(game_state, locks)
-  end
-
   defp all_cards(player) do
     for c <- [:red, :green, :blue, :yellow], n <- 1..10, do: {player, c, n}
   end
@@ -527,67 +515,6 @@ defmodule Crapetto3.GameState do
       |> reset_stuck_players()
     else
       game_state
-    end
-  end
-
-  ###### Locking management
-  # Check if player is locked
-  def locked?(%__MODULE__{} = game_state, player) do
-    player in game_state.players and Map.has_key?(game_state.players_lock, player)
-  end
-
-  # Remaining locked count
-  def remaining_locked_count(%__MODULE__{} = game_state, player) do
-    Map.get(game_state.players_lock, player, 0)
-  end
-
-  # Lock a player
-  def lock_player(%__MODULE__{} = game_state, player, countdown) do
-    if player in game_state.players,
-      do: set_players_lock(game_state, Map.put(game_state.players_lock, player, countdown)),
-      else: game_state
-  end
-
-  defp decrement_player_countdown(locks, player) do
-    if locks[player] == 1,
-      # Release the player
-      do: Map.delete(locks, player),
-      # count down
-      else: Map.update!(locks, player, &(&1 - 1))
-  end
-
-  # Decrease the countdown of a locked player by 1. Unlock when reaching 0
-  def countdown_player(%__MODULE__{} = game_state, player) do
-    if locked?(game_state.players_lock, player) do
-      set_players_lock(game_state, decrement_player_countdown(game_state.players_lock, player))
-    else
-      game_state
-    end
-  end
-
-  ####### to be used ?????
-  def get_ligretto_top(%__MODULE__{} = game_state, player) do
-    case game_state.players_decks[player].ligretto do
-      [] -> nil
-      [card | _] -> card
-    end
-  end
-
-  # USED ?
-  def get_displayed_top(%__MODULE__{} = game_state, player) do
-    case game_state.players_decks[player].displayed do
-      [] -> nil
-      [card | _] -> card
-    end
-  end
-
-  # USED ?
-  def get_series(%__MODULE__{} = game_state, player) do
-    for {n, serie} <- game_state.players_decks[player].series do
-      case serie do
-        nil -> {n, nil}
-        card -> {n, card}
-      end
     end
   end
 
