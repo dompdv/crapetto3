@@ -18,7 +18,10 @@ defmodule Crapetto3Web.GameLive do
         Phoenix.PubSub.subscribe(Crapetto3.PubSub, "game:#{game_id}")
       end
 
-      socket = socket |> assign(game: game, game_id: game_id, countdown: nil)
+      socket = 
+        socket 
+        |> assign(game: game, game_id: game_id, countdown: nil)
+        |> prepare_game_display_data()
 
       {:ok, socket}
     else
@@ -50,7 +53,12 @@ defmodule Crapetto3Web.GameLive do
 
   @impl true
   def handle_info({:game_updated, game}, socket) do
-    {:noreply, assign(socket, :game, game)}
+    socket =
+      socket
+      |> assign(:game, game)
+      |> prepare_game_display_data()
+
+    {:noreply, socket}
   end
 
   def handle_info({:countdown, countdown}, socket) do
@@ -74,43 +82,39 @@ defmodule Crapetto3Web.GameLive do
             <div class="grow">
               <.invite_link
                 game_id={@game_id}
-                game_state={GameServer.state(@game)}
-                player_count={GameServer.player_count(@game)}
+                game_state={@game_display.game_state}
+                player_count={@game_display.player_count}
               />
             </div>
           </div>
 
-          <%= if GameServer.state(@game) == :joining do %>
-            <.game_table game_id={@game_id} game={@game} />
+          <%= if @game_display.game_state == :joining do %>
+            <.game_table game_id={@game_id} game={@game} game_display={@game_display} />
             <.join_form game_id={@game_id} game={@game} />
           <% end %>
 
-          <%= if GameServer.state(@game) == :round_pending and @countdown do %>
+          <%= if @game_display.game_state == :round_pending and @countdown do %>
             <.countdown countdown={@countdown} />
           <% end %>
 
-          <%= if GameServer.state(@game) == :round_playing do %>
-            <.game game={@game} current_player={nil} n_series={@game.series} />
-          <% end %>
-
-          <%= if GameServer.state(@game) == :round_playing do %>
+          <%= if @game_display.game_state == :round_playing do %>
             <.game
               game={@game}
               current_player={nil}
-              n_series={@game.series}
-              match_stats={GameServer.match_stats(@game)}
+              current_player_data={nil}
+              other_players_data={@all_players_data}
+              game_display={@game_display}
             />
           <% end %>
 
-          <%= if GameServer.state(@game) == :round_over do %>
+          <%= if @game_display.game_state == :round_over do %>
             <.score_table
               game={@game}
               current_player={nil}
-              n_series={@game.series}
-              match_stats={GameServer.match_stats(@game)}
+              game_display={@game_display}
             />
           <% end %>
-          <%= if GameServer.state(@game) == :over do %>
+          <%= if @game_display.game_state == :over do %>
             <div class="mt-6 text-center">
               <button class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
                 Partie terminée !!
@@ -119,13 +123,60 @@ defmodule Crapetto3Web.GameLive do
 
             <.score_table
               game={@game}
-              n_series={@game.series}
-              match_stats={GameServer.match_stats(@game)}
+              game_display={@game_display}
             />
           <% end %>
         </div>
       </div>
     </div>
     """
+  end
+
+  # Data preprocessing functions (spectator version)
+  defp prepare_game_display_data(%{assigns: %{game: game}} = socket) do
+    game_display_data = %{
+      game_state: GameServer.state(game),
+      players_full: GameServer.players_full(game),
+      player_count: GameServer.player_count(game),
+      series_count: GameServer.series(game),
+      stacks_data: prepare_stacks_data(game),
+      match_stats: GameServer.match_stats(game),
+      last_event_formatted: format_datetime(GameServer.last_event(game))
+    }
+
+    # For spectators, prepare all players data
+    all_players_data = 
+      GameServer.players_full(game)
+      |> Enum.map(fn player ->
+        deck = GameServer.get_player_deck(game, player.id)
+        %{
+          player: player,
+          deck: deck,
+          ligretto_count: if(deck, do: length(deck.ligretto), else: 0),
+          displayed_top: if(deck && length(deck.displayed) > 0, do: hd(deck.displayed), else: nil),
+          ligretto_top: if(deck && length(deck.ligretto) > 0, do: hd(deck.ligretto), else: nil)
+        }
+      end)
+
+    socket
+    |> assign(:game_display, game_display_data)
+    |> assign(:all_players_data, all_players_data)
+  end
+
+  defp prepare_stacks_data(game) do
+    stacks = GameServer.stacks(game)
+    for stack_id <- 1..16, into: %{} do
+      stack = Map.get(stacks, stack_id, [])
+      top_card = if length(stack) > 0, do: hd(stack), else: nil
+      {stack_id, %{top_card: top_card, is_empty: length(stack) == 0}}
+    end
+  end
+
+  defp format_datetime(datetime) do
+    datetime
+    |> DateTime.truncate(:second)
+    |> DateTime.to_string()
+    |> String.replace("T", " ")
+    |> String.replace("Z", "")
   end
 end

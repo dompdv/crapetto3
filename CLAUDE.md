@@ -109,3 +109,4 @@ Games progress through these states: `:joining` → `:round_pending` → `:round
 - Games auto-expire after 1 hour of runtime or 20 minutes of inactivity
 - Real-time updates use Phoenix PubSub, no separate WebSocket handling needed
 - The game supports 2-4 players with different series slot counts based on player count
+- don't run the server with `mix phx.server` as I do it myself
