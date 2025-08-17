@@ -12,17 +12,17 @@ defmodule Crapetto3Web.GameTable do
   def game_table(assigns) do
     ~H"""
     <div class="max-w-4xl mx-auto px-4">
-      <div class="mb-2">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-2">
+      <div class="mb-6">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4">
           <%= for i <- 1..4 do %>
-            <div class="border-2 border-dashed border-gray-300 rounded-lg p-2 text-center">
+            <div class="border-2 border-dashed border-gray-600 rounded-lg p-4 text-center bg-gray-800">
               <%= if player = Enum.at(@game_display.players_full, i-1) do %>
-                <div class="bg-blue-100 rounded-lg p-3">
-                  <div class="font-medium text-blue-800">{player.pseudo}</div>
+                <div class="bg-blue-900 rounded-lg p-4 border border-blue-700">
+                  <div class="font-medium text-blue-200">{player.pseudo}</div>
                 </div>
               <% else %>
-                <div class="text-gray-500">
-                  <div class="text-2xl mb-2">👤</div>
+                <div class="text-gray-400">
+                  <div class="text-3xl mb-2">👤</div>
                   <div class="text-sm">Libre</div>
                 </div>
               <% end %>
@@ -30,7 +30,7 @@ defmodule Crapetto3Web.GameTable do
           <% end %>
         </div>
       </div>
-      <div class="text-center text-xs text-gray-500">
+      <div class="text-center text-xs text-gray-400">
         <p>Dernière mise à jour: {@game_display.last_event_formatted}</p>
       </div>
     </div>
@@ -44,12 +44,13 @@ defmodule Crapetto3Web.GameTable do
         id="copy-invitation-link"
         phx-hook="CopyToClipboard"
         data-text={url(Crapetto3Web.Endpoint, ~p"/game/#{@game_id}")}
+        class="bg-blue-600 hover:bg-blue-700 text-white"
       >
         <div class="flex flex-row gap-2 items-center">
           Lien d'invitation <span class="hero-clipboard w-4 h-4 mr-2" />
         </div>
       </.button>
-      <div id="copy-success-message" class="hidden text-green-600 text-sm mt-2 font-medium">
+      <div id="copy-success-message" class="hidden text-green-400 text-sm mt-2 font-medium">
         Copié dans le presse-papier !
       </div>
     </div>
@@ -58,10 +59,10 @@ defmodule Crapetto3Web.GameTable do
 
   def join_form(assigns) do
     ~H"""
-    <div class="max-w-4xl mx-auto px-4">
-      <form phx-submit="join_game" class="space-y-4">
-        <.input name="pseudo" placeholder="Entrez votre pseudo" value="" required />
-        <.button type="submit" class="w-full">
+    <div class="max-w-md mx-auto px-4">
+      <form phx-submit="join_game" class="space-y-4 bg-gray-800 p-6 rounded-lg border border-gray-600">
+        <.input name="pseudo" placeholder="Entrez votre pseudo" value="" required class="bg-gray-700 border-gray-600 text-white placeholder-gray-400" />
+        <.button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white">
           Rejoindre la partie
         </.button>
       </form>
@@ -71,18 +72,18 @@ defmodule Crapetto3Web.GameTable do
 
   def countdown(assigns) do
     ~H"""
-    <div class="flex flex-col items-center justify-center py-8">
-      <div class="text-2xl font-medium text-gray-700 mb-4">
+    <div class="flex flex-col items-center justify-center py-12">
+      <div class="text-3xl font-medium text-gray-200 mb-6">
         Une nouvelle manche va bientôt démarrer
       </div>
-      <div class="text-6xl font-bold text-red-600 animate-pulse">
+      <div class="text-8xl font-bold text-red-400 animate-pulse">
         {@countdown}
       </div>
-      <div class="text-lg text-gray-600 mt-2">
+      <div class="text-xl text-gray-300 mt-4">
         Tenez-vous prêts !
       </div>
-      <div class="mt-4">
-        <div class="w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
+      <div class="mt-6">
+        <div class="w-40 h-3 bg-gray-700 rounded-full overflow-hidden">
           <div
             class="h-full bg-red-500 transition-all duration-1000 ease-linear"
             style={"width: #{(6 - @countdown) * 20}%"}
@@ -102,132 +103,22 @@ defmodule Crapetto3Web.GameTable do
   attr :slot_animations, :map, default: %{}
   def game(assigns) do
     ~H"""
-    <div class="max-w-6xl mx-auto p-4 grid grid-cols-4 gap-4 h-screen">
-      <div class="col-span-3">
-        <div class="mb-8">
-          <div class="grid grid-cols-4 gap-2 max-w-md mx-auto">
-            <%= for stack_id <- 1..16 do %>
-              <div class="flex flex-col items-center">
-                <div class={[
-                  "w-24 h-36 border-2 border-gray-300 rounded flex items-center justify-center transition-all duration-200",
-                  get_animation_class(@slot_animations, "central_stack_#{stack_id}")
-                ]}>
-                  <%= if stack_data = Map.get(@game_display.stacks_data, stack_id) do %>
-                    <%= if stack_data.top_card do %>
-                      <.card card={stack_data.top_card} />
-                    <% else %>
-                      <span class="text-gray-400 text-xs">Vide</span>
-                    <% end %>
-                  <% else %>
-                    <span class="text-gray-400 text-xs">Vide</span>
-                  <% end %>
-                </div>
-              </div>
-            <% end %>
-          </div>
-        </div>
-        <%= if @current_player != nil && @current_player_data do %>
-          <div class="bottom-4 left-4 right-80">
-            <div class="bg-blue-50 p-4 rounded-md border-2 border-blue-200 flex flex-col items-center">
-              <div class="flex flex-row gap-2">
-                <%= for serie_index <- 1..@game_display.series_count do %>
-                  <div class="flex flex-col items-center">
-                    <div class={[
-                      "w-16 h-24 rounded flex items-center justify-center bg-green-50 transition-all duration-200",
-                      get_animation_class(@slot_animations, "current_player_serie_#{serie_index}")
-                    ]}>
-                      <%= if card = Map.get(@current_player_data.deck.series, serie_index) do %>
-                        <.card card={card} event={"serie_#{serie_index}"} />
-                      <% else %>
-                        <span class="text-gray-400 text-xs">Vide</span>
-                      <% end %>
-                    </div>
-                    <span class="text-xs mt-1 font-bold">
-                      {String.slice("AZERTY", serie_index - 1, 1)}
-                    </span>
-                  </div>
-                <% end %>
-
-                <div class="flex flex-col items-center">
-                  <div class={[
-                    "w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center bg-red-50 transition-all duration-200",
-                    get_animation_class(@slot_animations, "current_player_ligretto")
-                  ]}>
-                    <%= if @current_player_data.ligretto_top do %>
-                      <.card card={@current_player_data.ligretto_top} event="ligretto" />
-                    <% else %>
-                      <span class="text-gray-400 text-xs">Vide</span>
-                    <% end %>
-                  </div>
-                  <span class="text-xs mt-1 font-bold">I</span>
-                  <span class="text-xs mt-1 font-bold">
-                    Ligretto ({@current_player_data.ligretto_count})
-                  </span>
-                </div>
-
-                <div class="flex flex-col items-center">
-                  <div class={[
-                    "w-16 h-24 border-2 border-gray-300 rounded flex items-center justify-center transition-all duration-200",
-                    get_animation_class(@slot_animations, "current_player_displayed")
-                  ]}>
-                    <%= if @current_player_data.displayed_top do %>
-                      <.card card={@current_player_data.displayed_top} event="displayed" />
-                    <% else %>
-                      <span class="text-gray-400 text-xs">Vide</span>
-                    <% end %>
-                  </div>
-                  <span class="text-xs mt-1 font-bold">O</span>
-                  <span class="text-xs mt-1 font-bold">Deck</span>
-                </div>
-
-                <div class="flex flex-col items-center">
-                  <div
-                    class="w-16 h-24 rounded flex bg-black items-center justify-center"
-                    phx-click="show_three"
-                  >
-                    <span class=" text-white text-xs">Retourne</span>
-                  </div>
-                  <span class="text-xs mt-1 font-bold">P</span>
-                  <span class="text-xs mt-1 font-bold"></span>
-                </div>
-
-                <div class="flex flex-col items-center">
-                  <%= if @current_player_data.is_stuck do %>
-                    <div
-                      class="w-16 h-16 flex bg-orange-500 items-center justify-center cursor-pointer"
-                      phx-click="switch_stuck"
-                    >
-                      <span class="text-white text-xs text-center">Bloqué</span>
-                    </div>
-                  <% else %>
-                    <div
-                      class="w-16 h-16 flex bg-gray-300 items-center justify-center cursor-pointer"
-                      phx-click="switch_stuck"
-                    >
-                      <span class="text-gray-800 text-xs text-center">Pas bloqué</span>
-                    </div>
-                  <% end %>
-                  <span class="text-xs mt-1 font-bold"></span>
-                </div>
-              </div>
-            </div>
-          </div>
-        <% end %>
-      </div>
-      <div class="col-span-1 bg-gray-50 p-2 rounded-md">
+    <div class="h-full w-full relative">
+      <!-- Right sidebar with other players - fixed width -->
+      <div class="fixed top-20 right-4 w-[28rem] bg-gray-800 p-4 rounded-lg h-[calc(100vh-8rem)] overflow-y-auto border border-gray-700">
         <div class="space-y-4">
           <%= for player_data <- @other_players_data do %>
-            <div class="bg-white p-2 rounded border">
-              <h4 class="text-xs font-medium mb-2">{player_data.player.pseudo}</h4>
-              <div class="flex flex-row gap-1">
+            <div class="bg-gray-700 p-4 rounded-lg border border-gray-600">
+              <h4 class="text-sm font-medium mb-3 text-gray-200">{player_data.player.pseudo}</h4>
+              <div class="flex flex-row gap-3 justify-center">
                 <%= for serie_index <- 1..@game_display.series_count do %>
                   <div class="flex flex-col items-center">
                     <div class={[
-                      "w-6 h-8 rounded flex items-center justify-center text-xs bg-green-50 transition-all duration-200",
+                      "w-12 h-16 rounded flex items-center justify-center text-xs bg-green-900 border border-green-700 transition-all duration-200",
                       get_animation_class(@slot_animations, "other_player_#{player_data.player.id}_serie_#{serie_index}")
                     ]}>
                       <%= if card = Map.get(player_data.deck.series, serie_index) do %>
-                        <.card card={card} tiny={true} />
+                        <.card card={card} small={true} />
                       <% else %>
                         <span class="text-gray-400 text-xs">{serie_index}</span>
                       <% end %>
@@ -237,7 +128,7 @@ defmodule Crapetto3Web.GameTable do
 
                 <div class="flex flex-col items-center">
                   <div class={[
-                    "w-6 h-8 border border-gray-300 rounded flex items-center justify-center text-xs bg-red-50 transition-all duration-200",
+                    "w-12 h-16 border border-red-600 rounded flex items-center justify-center text-xs bg-red-900 transition-all duration-200",
                     get_animation_class(@slot_animations, "other_player_#{player_data.player.id}_ligretto")
                   ]}>
                     <%= if player_data.ligretto_top do %>
@@ -246,11 +137,11 @@ defmodule Crapetto3Web.GameTable do
                       <span class="text-gray-400">-</span>
                     <% end %>
                   </div>
-                  <span class="text-xs text-gray-500">{player_data.ligretto_count}</span>
+                  <span class="text-xs text-gray-400 mt-1">{player_data.ligretto_count}</span>
                 </div>
                 <div class="flex flex-col items-center">
                   <div class={[
-                    "w-6 h-8 border border-gray-300 rounded flex items-center justify-center text-xs transition-all duration-200",
+                    "w-12 h-16 border border-gray-600 rounded flex items-center justify-center text-xs bg-gray-800 transition-all duration-200",
                     get_animation_class(@slot_animations, "other_player_#{player_data.player.id}_displayed")
                   ]}>
                     <%= if player_data.displayed_top do %>
@@ -265,6 +156,122 @@ defmodule Crapetto3Web.GameTable do
           <% end %>
         </div>
       </div>
+
+      <!-- Main game area - full width minus sidebar -->
+      <div class="pr-[30rem] h-full flex flex-col">
+        <!-- Central stacks -->
+        <div class="flex-1 flex justify-center items-center pb-40">
+          <div class="grid grid-cols-4 gap-3">
+            <%= for stack_id <- 1..16 do %>
+              <div class="flex flex-col items-center">
+                <div class={[
+                  "w-20 h-28 border-2 border-gray-600 rounded-lg flex items-center justify-center transition-all duration-200 bg-gray-800",
+                  get_animation_class(@slot_animations, "central_stack_#{stack_id}")
+                ]}>
+                  <%= if stack_data = Map.get(@game_display.stacks_data, stack_id) do %>
+                    <%= if stack_data.top_card do %>
+                      <.card card={stack_data.top_card} />
+                    <% else %>
+                      <span class="text-gray-500 text-xs">Vide</span>
+                    <% end %>
+                  <% else %>
+                    <span class="text-gray-500 text-xs">Vide</span>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Current player zone - full width -->
+      <%= if @current_player != nil && @current_player_data do %>
+        <div class="fixed bottom-4 left-4 right-4">
+          <div class="bg-gray-800 p-6 rounded-lg border border-gray-600 flex justify-center">
+            <div class="flex flex-row gap-6">
+              <%= for serie_index <- 1..@game_display.series_count do %>
+                <div class="flex flex-col items-center">
+                  <div class={[
+                    "w-16 h-24 rounded-lg flex items-center justify-center bg-green-900 border border-green-700 transition-all duration-200 cursor-pointer hover:border-green-500",
+                    get_animation_class(@slot_animations, "current_player_serie_#{serie_index}")
+                  ]}>
+                    <%= if card = Map.get(@current_player_data.deck.series, serie_index) do %>
+                      <.card card={card} event={"serie_#{serie_index}"} />
+                    <% else %>
+                      <span class="text-gray-400 text-xs">Vide</span>
+                    <% end %>
+                  </div>
+                  <span class="text-xs mt-2 font-bold text-green-400">
+                    {String.slice("AZERTY", serie_index - 1, 1)}
+                  </span>
+                </div>
+              <% end %>
+
+              <div class="flex flex-col items-center">
+                <div class={[
+                  "w-16 h-24 border-2 border-red-600 rounded-lg flex items-center justify-center bg-red-900 transition-all duration-200 cursor-pointer hover:border-red-400",
+                  get_animation_class(@slot_animations, "current_player_ligretto")
+                ]}>
+                  <%= if @current_player_data.ligretto_top do %>
+                    <.card card={@current_player_data.ligretto_top} event="ligretto" />
+                  <% else %>
+                    <span class="text-gray-400 text-xs">Vide</span>
+                  <% end %>
+                </div>
+                <span class="text-xs mt-1 font-bold text-red-400">I</span>
+                <span class="text-xs mt-1 font-bold text-gray-300">
+                  Ligretto ({@current_player_data.ligretto_count})
+                </span>
+              </div>
+
+              <div class="flex flex-col items-center">
+                <div class={[
+                  "w-16 h-24 border-2 border-gray-600 rounded-lg flex items-center justify-center bg-gray-800 transition-all duration-200 cursor-pointer hover:border-gray-400",
+                  get_animation_class(@slot_animations, "current_player_displayed")
+                ]}>
+                  <%= if @current_player_data.displayed_top do %>
+                    <.card card={@current_player_data.displayed_top} event="displayed" />
+                  <% else %>
+                    <span class="text-gray-400 text-xs">Vide</span>
+                  <% end %>
+                </div>
+                <span class="text-xs mt-1 font-bold text-blue-400">O</span>
+                <span class="text-xs mt-1 font-bold text-gray-300">Deck</span>
+              </div>
+
+              <div class="flex flex-col items-center">
+                <div
+                  class="w-16 h-24 rounded-lg flex bg-gray-900 items-center justify-center cursor-pointer hover:bg-gray-700 border border-gray-600"
+                  phx-click="show_three"
+                >
+                  <span class="text-white text-xs">Retourne</span>
+                </div>
+                <span class="text-xs mt-1 font-bold text-purple-400">P</span>
+                <span class="text-xs mt-1 font-bold text-gray-300"></span>
+              </div>
+
+              <div class="flex flex-col items-center">
+                <%= if @current_player_data.is_stuck do %>
+                  <div
+                    class="w-16 h-16 flex bg-orange-600 items-center justify-center cursor-pointer rounded-lg border border-orange-500 hover:bg-orange-500"
+                    phx-click="switch_stuck"
+                  >
+                    <span class="text-white text-xs text-center">Bloqué</span>
+                  </div>
+                <% else %>
+                  <div
+                    class="w-16 h-16 flex bg-gray-700 items-center justify-center cursor-pointer rounded-lg border border-gray-600 hover:bg-gray-600"
+                    phx-click="switch_stuck"
+                  >
+                    <span class="text-gray-200 text-xs text-center">Libre</span>
+                  </div>
+                <% end %>
+                <span class="text-xs mt-1 font-bold"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
     </div>
     """
   end

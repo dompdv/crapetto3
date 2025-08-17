@@ -73,54 +73,77 @@ defmodule Crapetto3Web.GameLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <a href="/" class="px-4 text-blue-800 text-xl font-bold">Crapetto</a>
-    <div class="bg-gray-50">
-      <div class="max-w-6xl mx-auto px-4">
-        <div class="bg-white rounded-md shadow-md text-2xl font-bold text-center  p-2">
-          <div class=" flex flex-row">
-            <div class="grow">Mode Spectateur - Jeu {@game_id |> String.slice(0, 8)}</div>
-            <div class="grow">
-              <.invite_link
-                game_id={@game_id}
-                game_state={@game_display.game_state}
-                player_count={@game_display.player_count}
-              />
+    <div class="min-h-screen bg-gray-900 text-white">
+      <!-- Top navigation bar -->
+      <div class="fixed top-0 left-0 right-0 z-50 bg-gray-800 border-b border-gray-700">
+        <div class="flex items-center justify-between px-6 py-3">
+          <a href="/" class="text-blue-400 text-xl font-bold hover:text-blue-300">Crapetto</a>
+          <div class="flex items-center gap-6">
+            <div class="text-lg font-medium text-orange-400">
+              Mode Spectateur - Jeu {@game_id |> String.slice(0, 8)}
             </div>
-          </div>
-
-          <%= if @game_display.game_state == :joining do %>
-            <.game_table game_id={@game_id} game={@game} game_display={@game_display} />
-            <.join_form game_id={@game_id} game={@game} />
-          <% end %>
-
-          <%= if @game_display.game_state == :round_pending and @countdown do %>
-            <.countdown countdown={@countdown} />
-          <% end %>
-
-          <%= if @game_display.game_state == :round_playing do %>
-            <.game
-              game={@game}
-              current_player={nil}
-              current_player_data={nil}
-              other_players_data={@all_players_data}
-              game_display={@game_display}
-              slot_animations={%{}}
+            <.invite_link
+              game_id={@game_id}
+              game_state={@game_display.game_state}
+              player_count={@game_display.player_count}
             />
-          <% end %>
+          </div>
+        </div>
+      </div>
 
-          <%= if @game_display.game_state == :round_over do %>
+      <!-- Main content area -->
+      <div class="pt-16 h-screen">
+        <%= if @game_display.game_state == :joining do %>
+          <div class="flex flex-col items-center justify-center h-full">
+            <.game_table game_id={@game_id} game={@game} game_display={@game_display} />
+            <%= if @game_display.player_count < 4 do %>
+              <div class="mt-8">
+                <.join_form game_id={@game_id} game={@game} />
+              </div>
+            <% else %>
+              <div class="mt-8 text-center">
+                <div class="bg-orange-800 text-orange-200 px-6 py-4 rounded-lg border border-orange-700">
+                  <div class="text-lg font-medium">Partie complète</div>
+                  <div class="text-sm mt-1">Aucune place disponible pour rejoindre cette partie</div>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+
+        <%= if @game_display.game_state == :round_pending and @countdown do %>
+          <div class="flex items-center justify-center h-full">
+            <.countdown countdown={@countdown} />
+          </div>
+        <% end %>
+
+        <%= if @game_display.game_state == :round_playing do %>
+          <.game
+            game={@game}
+            current_player={nil}
+            current_player_data={nil}
+            other_players_data={@all_players_data}
+            game_display={@game_display}
+            slot_animations={%{}}
+          />
+        <% end %>
+
+        <%= if @game_display.game_state == :round_over do %>
+          <div class="p-6">
             <.score_table game={@game} current_player={nil} game_display={@game_display} />
-          <% end %>
-          <%= if @game_display.game_state == :over do %>
-            <div class="mt-6 text-center">
+          </div>
+        <% end %>
+
+        <%= if @game_display.game_state == :over do %>
+          <div class="p-6">
+            <div class="text-center mb-6">
               <button class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
                 Partie terminée !!
               </button>
             </div>
-
             <.score_table game={@game} game_display={@game_display} />
-          <% end %>
-        </div>
+          </div>
+        <% end %>
       </div>
     </div>
     """

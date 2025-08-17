@@ -169,7 +169,7 @@ defmodule Crapetto3Web.PlayerLive do
   def handle_info({:game_updated, game}, socket) do
     previous_game = socket.assigns.previous_game_state
     slot_animations = detect_slot_changes(previous_game, game, socket.assigns.player_id)
-    
+
     socket =
       socket
       |> assign(:game, game)
@@ -201,85 +201,90 @@ defmodule Crapetto3Web.PlayerLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div {if @game_display.game_state == :round_playing, do: [{"phx-window-keydown", "key_press"}], else: []}>
-      <a href="/" class="px-4 text-blue-800 text-xl font-bold">Crapetto</a>
-      <div class="bg-gray-50">
-        <div class="max-w-6xl mx-auto px-4">
-          <div class="bg-white rounded-md shadow-md text-2xl font-bold text-center  p-2">
-            <div class="flex flex-row">
-              <div class="grow">
-                <span class="text-green-800">{@current_player.pseudo}</span>
-                - Jeu {@game_id |> String.slice(0, 8)}
-              </div>
-              <div class="grow">
-                <.invite_link
-                  game_id={@game_id}
-                  game_state={@game_display.game_state}
-                  player_count={@game_display.player_count}
-                />
-              </div>
+    <div class="min-h-screen bg-gray-900 text-white" {if @game_display.game_state == :round_playing, do: [{"phx-window-keydown", "key_press"}], else: []}>
+      <!-- Top navigation bar -->
+      <div class="fixed top-0 left-0 right-0 z-50 bg-gray-800 border-b border-gray-700">
+        <div class="flex items-center justify-between px-6 py-3">
+          <a href="/" class="text-blue-400 text-xl font-bold hover:text-blue-300">Crapetto</a>
+          <div class="flex items-center gap-6">
+            <div class="text-lg font-medium">
+              <span class="text-green-400">{@current_player.pseudo}</span>
+              <span class="text-gray-400">- Jeu {@game_id |> String.slice(0, 8)}</span>
             </div>
-
-            <%= if @game_display.game_state == :joining do %>
-              <.game_table game_id={@game_id} game={@game} game_display={@game_display} />
-              <%= if @game_display.can_start do %>
-                <div class=" flex flex-row">
-                  <button
-                    class="grow bg-red-800 text-white font-bold text-lg p-2 m-2 rounded-md"
-                    phx-click="start_game"
-                  >
-                    Démarrez le jeu
-                  </button>
-                </div>
-              <% end %>
-            <% end %>
-
-            <%= if @game_display.game_state == :round_pending and @countdown do %>
-              <.countdown countdown={@countdown} />
-            <% end %>
-
-            <%= if @game_display.game_state == :round_playing do %>
-              <.game
-                game={@game}
-                current_player={@current_player}
-                current_player_data={@current_player_data}
-                other_players_data={@other_players_data}
-                game_display={@game_display}
-                slot_animations={@slot_animations}
-              />
-            <% end %>
-
-            <%= if @game_display.game_state == :round_over do %>
-              <.score_table
-                game={@game}
-                current_player={@current_player}
-                game_display={@game_display}
-              />
-              <!-- Next Round Button -->
-              <div class="mt-6 text-center">
-                <button
-                  class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
-                  phx-click="start_next_round"
-                >
-                  Démarrer la Prochaine Manche
-                </button>
-              </div>
-            <% end %>
-            <%= if @game_display.game_state == :over do %>
-              <div class="mt-6 text-center">
-                <button class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
-                  Partie terminée !!
-                </button>
-              </div>
-
-              <.score_table
-                game={@game}
-                current_player={@current_player}
-                game_display={@game_display}
-              />
-            <% end %>
+            <.invite_link
+              game_id={@game_id}
+              game_state={@game_display.game_state}
+              player_count={@game_display.player_count}
+            />
           </div>
         </div>
+      </div>
+
+      <!-- Main content area -->
+      <div class="pt-16 h-screen">
+        <%= if @game_display.game_state == :joining do %>
+          <div class="flex flex-col items-center justify-center h-full">
+            <.game_table game_id={@game_id} game={@game} game_display={@game_display} />
+            <%= if @game_display.can_start do %>
+              <button
+                class="mt-8 bg-red-600 hover:bg-red-700 text-white font-bold text-lg py-4 px-8 rounded-lg transition-colors"
+                phx-click="start_game"
+              >
+                Démarrez le jeu
+              </button>
+            <% end %>
+          </div>
+        <% end %>
+
+        <%= if @game_display.game_state == :round_pending and @countdown do %>
+          <div class="flex items-center justify-center h-full">
+            <.countdown countdown={@countdown} />
+          </div>
+        <% end %>
+
+        <%= if @game_display.game_state == :round_playing do %>
+          <.game
+            game={@game}
+            current_player={@current_player}
+            current_player_data={@current_player_data}
+            other_players_data={@other_players_data}
+            game_display={@game_display}
+            slot_animations={@slot_animations}
+          />
+        <% end %>
+
+        <%= if @game_display.game_state == :round_over do %>
+          <div class="p-6">
+            <.score_table
+              game={@game}
+              current_player={@current_player}
+              game_display={@game_display}
+            />
+            <div class="mt-6 text-center">
+              <button
+                class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+                phx-click="start_next_round"
+              >
+                Démarrer la Prochaine Manche
+              </button>
+            </div>
+          </div>
+        <% end %>
+
+        <%= if @game_display.game_state == :over do %>
+          <div class="p-6">
+            <div class="text-center mb-6">
+              <button class="bg-green-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                Partie terminée !!
+              </button>
+            </div>
+            <.score_table
+              game={@game}
+              current_player={@current_player}
+              game_display={@game_display}
+            />
+          </div>
+        <% end %>
       </div>
     </div>
     """
@@ -393,33 +398,33 @@ defmodule Crapetto3Web.PlayerLive do
 
   # Animation change detection
   defp detect_slot_changes(nil, _new_game, _player_id), do: %{}
-  
+
   defp detect_slot_changes(previous_game, new_game, player_id) do
     animations = %{}
-    
+
     # Detect central stack changes
     animations = detect_central_stack_changes(animations, previous_game, new_game)
-    
-    # Detect current player changes  
+
+    # Detect current player changes
     animations = detect_current_player_changes(animations, previous_game, new_game, player_id)
-    
+
     # Detect other players changes
     animations = detect_other_players_changes(animations, previous_game, new_game, player_id)
-    
+
     animations
   end
-  
+
   defp detect_central_stack_changes(animations, previous_game, new_game) do
     previous_stacks = GameServer.stacks(previous_game)
     new_stacks = GameServer.stacks(new_game)
-    
+
     Enum.reduce(1..16, animations, fn stack_id, acc ->
       previous_stack = Map.get(previous_stacks, stack_id, [])
       new_stack = Map.get(new_stacks, stack_id, [])
-      
+
       previous_top = if Enum.empty?(previous_stack), do: nil, else: hd(previous_stack)
       new_top = if Enum.empty?(new_stack), do: nil, else: hd(new_stack)
-      
+
       if previous_top != new_top do
         Map.put(acc, "central_stack_#{stack_id}", true)
       else
@@ -427,11 +432,11 @@ defmodule Crapetto3Web.PlayerLive do
       end
     end)
   end
-  
+
   defp detect_current_player_changes(animations, previous_game, new_game, player_id) do
     previous_deck = GameServer.get_player_deck(previous_game, player_id)
     new_deck = GameServer.get_player_deck(new_game, player_id)
-    
+
     if previous_deck == nil or new_deck == nil do
       animations
     else
@@ -444,15 +449,15 @@ defmodule Crapetto3Web.PlayerLive do
       |> check_displayed_changes(previous_deck, new_deck)
     end
   end
-  
+
   defp detect_other_players_changes(animations, previous_game, new_game, current_player_id) do
     new_players = GameServer.players_full(new_game)
-    
+
     Enum.reduce(new_players, animations, fn player, acc ->
       if player.id != current_player_id do
         previous_deck = GameServer.get_player_deck(previous_game, player.id)
         new_deck = GameServer.get_player_deck(new_game, player.id)
-        
+
         if previous_deck && new_deck do
           acc
           |> check_other_player_changes(player.id, previous_deck, new_deck)
@@ -464,14 +469,14 @@ defmodule Crapetto3Web.PlayerLive do
       end
     end)
   end
-  
+
   defp check_series_changes(animations, previous_deck, new_deck) do
     series_count = min(map_size(previous_deck.series), map_size(new_deck.series))
-    
+
     Enum.reduce(1..series_count, animations, fn serie_index, acc ->
       previous_card = Map.get(previous_deck.series, serie_index)
       new_card = Map.get(new_deck.series, serie_index)
-      
+
       if previous_card != new_card do
         Map.put(acc, "current_player_serie_#{serie_index}", true)
       else
@@ -479,31 +484,35 @@ defmodule Crapetto3Web.PlayerLive do
       end
     end)
   end
-  
+
   defp check_ligretto_changes(animations, previous_deck, new_deck) do
-    previous_top = if Enum.empty?(previous_deck.ligretto), do: nil, else: hd(previous_deck.ligretto)
+    previous_top =
+      if Enum.empty?(previous_deck.ligretto), do: nil, else: hd(previous_deck.ligretto)
+
     new_top = if Enum.empty?(new_deck.ligretto), do: nil, else: hd(new_deck.ligretto)
     previous_count = length(previous_deck.ligretto)
     new_count = length(new_deck.ligretto)
-    
+
     if previous_top != new_top or previous_count != new_count do
       Map.put(animations, "current_player_ligretto", true)
     else
       animations
     end
   end
-  
+
   defp check_displayed_changes(animations, previous_deck, new_deck) do
-    previous_top = if Enum.empty?(previous_deck.displayed), do: nil, else: hd(previous_deck.displayed)
+    previous_top =
+      if Enum.empty?(previous_deck.displayed), do: nil, else: hd(previous_deck.displayed)
+
     new_top = if Enum.empty?(new_deck.displayed), do: nil, else: hd(new_deck.displayed)
-    
+
     if previous_top != new_top do
       Map.put(animations, "current_player_displayed", true)
     else
       animations
     end
   end
-  
+
   defp check_other_player_changes(animations, player_id, previous_deck, new_deck) do
     animations
     # Check other player's series
@@ -513,14 +522,14 @@ defmodule Crapetto3Web.PlayerLive do
     # Check other player's displayed
     |> check_other_player_displayed(player_id, previous_deck, new_deck)
   end
-  
+
   defp check_other_player_series(animations, player_id, previous_deck, new_deck) do
     series_count = min(map_size(previous_deck.series), map_size(new_deck.series))
-    
+
     Enum.reduce(1..series_count, animations, fn serie_index, acc ->
       previous_card = Map.get(previous_deck.series, serie_index)
       new_card = Map.get(new_deck.series, serie_index)
-      
+
       if previous_card != new_card do
         Map.put(acc, "other_player_#{player_id}_serie_#{serie_index}", true)
       else
@@ -528,24 +537,28 @@ defmodule Crapetto3Web.PlayerLive do
       end
     end)
   end
-  
+
   defp check_other_player_ligretto(animations, player_id, previous_deck, new_deck) do
-    previous_top = if Enum.empty?(previous_deck.ligretto), do: nil, else: hd(previous_deck.ligretto)
+    previous_top =
+      if Enum.empty?(previous_deck.ligretto), do: nil, else: hd(previous_deck.ligretto)
+
     new_top = if Enum.empty?(new_deck.ligretto), do: nil, else: hd(new_deck.ligretto)
     previous_count = length(previous_deck.ligretto)
     new_count = length(new_deck.ligretto)
-    
+
     if previous_top != new_top or previous_count != new_count do
       Map.put(animations, "other_player_#{player_id}_ligretto", true)
     else
       animations
     end
   end
-  
+
   defp check_other_player_displayed(animations, player_id, previous_deck, new_deck) do
-    previous_top = if Enum.empty?(previous_deck.displayed), do: nil, else: hd(previous_deck.displayed)
+    previous_top =
+      if Enum.empty?(previous_deck.displayed), do: nil, else: hd(previous_deck.displayed)
+
     new_top = if Enum.empty?(new_deck.displayed), do: nil, else: hd(new_deck.displayed)
-    
+
     if previous_top != new_top do
       Map.put(animations, "other_player_#{player_id}_displayed", true)
     else

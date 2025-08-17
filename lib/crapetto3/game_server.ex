@@ -184,7 +184,7 @@ defmodule Crapetto3.GameServer do
     time_since_last_event = DateTime.diff(current_time, game_state.last_event, :millisecond)
 
     if time_since_last_event > @inactivity_timeout do
-      Logger.info("Ending Gamge #{game_state.id} for inactivity")
+      Logger.info("Ending game #{game_state.id} for inactivity")
       {:stop, :normal, state}
     else
       schedule_inactivity_check()
