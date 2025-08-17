@@ -13,61 +13,95 @@ A digital implementation of the **Ligretto** card game, built as a real-time mul
   - **Hand deck**: remaining cards face down  
   - **Displayed cards**: up to 3 cards flipped from hand deck
   - **Series slots**: 3-5 individual card slots (depends on player count)
-- **Shared stacks**: Central area where all players play cards (12 stacks total)
+- **Shared stacks**: Central area where all players play cards (16 stacks total)
 - **Winning**: First to empty ligretto pile wins the round, score based on cards played vs cards remaining
-
-### Key Features Implemented:
-- Real-time multiplayer (3-4 players)
-- Game states: pending → running → hold/finished → over → overall_over
-- Player locking mechanism (prevents too-fast play)
-- Card shuffling when all players get stuck
-- Scoring system (goal: reach 100 points across multiple rounds)
-- LiveView interface with player and spectator modes
-- Invitation links for joining games
 
 ## Project Structure
 
 ```
-├── lib/crapetto3/          # Core game logic
+├── lib/crapetto3/         # Core game logic
 │   ├── game.ex            # Main game state & rules
 │   ├── game_server.ex     # GenServer for individual games  
 │   ├── game_supervisor.ex # Supervises game servers
-│   ├── game_state.ex      # Old state file (being refactored)
+│   ├── game_state.ex      # Handle the game rules and mechanics
 │   └── player.ex          # Player data structure
 ├── lib/crapetto3_web/     # Phoenix web interface
-│   └── live/
-│       ├── game_live.ex   # Game interface (player/spectator modes)
-│       └── home_live.ex   # Home page for creating/joining games
+│   ├── live/
+│   │   ├── player_live.ex # Player game interface with card interactions
+│   │   ├── game_live.ex   # Spectator game interface
+│   │   └── home_live.ex   # Home page for creating/joining games
+│   └── components/
+│       └── game_table.ex  # Game UI components (cards, board, scores)
 └── assets/                # Frontend assets (TailwindCSS)
 ```
 
 ## Current Status
 
-The project is **partially complete**:
-- ✅ Core game mechanics implemented
-- ✅ Basic multiplayer functionality  
-- ✅ Player joining and game state management
-- ✅ LiveView interface with game controls
-- ❌ **Missing**: Actual card playing interface - no UI for moving cards between stacks
-- ❌ **Missing**: Real gameplay actions beyond start/stop/pause
+The project is **fully functional and playable**! 🎉
 
-The foundation is solid but **the actual card game interface is not implemented yet** - it's currently just a lobby system with game state management.
+### ✅ Complete Features:
+- **Complete game interface** with interactive cards
+- **Mouse and keyboard controls** for playing cards
+- **Multiplayer lobby** with invitation links
+- **Complete round management** with scores and history
+- **Real-time display** of other players' actions
+- **Blocking system** and automatic card shuffling
+- **Responsive interface** adapted to different screen sizes
 
-## Getting Started
+### 🎮 How to Play:
+
+#### 1. Creating and Joining a Game:
+
+**For the host:**
+1. Go to [`localhost:4000`](http://localhost:4000)
+2. Click "Create new game"
+3. Enter your username
+4. Click the "Invitation link" button to copy the URL
+5. Share this link with your friends (2-3 other players)
+6. Wait for all players to join
+7. Click "Start game" when everyone is ready
+
+**To join a game:**
+1. Click on the invitation link you received
+2. Enter your username (must be unique)
+3. Wait for the host to start the game
+
+#### 2. Game Controls:
+
+**Keyboard Controls (recommended for speed):**
+- `A, Z, E, R, T`: Play from series slots 1-5
+- `I`: Play from Ligretto pile
+- `O`: Play displayed card
+- `P`: Turn over 3 cards (show_three)
+
+**Mouse Controls:**
+Click directly on playable cards
+
+### 🚀 Ready for Production:
+The application is now a complete and playable implementation of Ligretto!
+
+## Installation and Setup
 
 To start your Phoenix server:
 
   * Run `mix setup` to install and setup dependencies
-  * Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+  * Start the application with `mix phx.server` or inside IEx with `iex -S mix phx.server`
 
 Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
 
-Ready to run in production? Please [check our deployment guides](https://hexdocs.pm/phoenix/deployment.html).
+## Technologies Used
 
-## Learn more
+- **Elixir/Phoenix LiveView**: Real-time backend
+- **TailwindCSS**: Responsive user interface
+- **Phoenix PubSub**: Multiplayer synchronization
+- **OTP GenServers**: Game state management
 
-  * Official website: https://www.phoenixframework.org/
-  * Guides: https://hexdocs.pm/phoenix/overview.html
-  * Docs: https://hexdocs.pm/phoenix
+## Deployment
+
+Ready for production! Check the [Phoenix deployment guides](https://hexdocs.pm/phoenix/deployment.html).
+
+## Learn More
+
+  * Official Phoenix website: https://www.phoenixframework.org/
+  * Documentation: https://hexdocs.pm/phoenix
   * Forum: https://elixirforum.com/c/phoenix-forum
-  * Source: https://github.com/phoenixframework/phoenix
