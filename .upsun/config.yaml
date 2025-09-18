@@ -8,7 +8,9 @@ applications:
     # The runtime the application uses.
     # Complete list of available runtimes: https://docs.upsun.com/app/reference/type/
     type: "elixir:1.13"
-
+    variables:
+      env:
+        MIX_ENV: 'prod'
     # Choose which container profile (ratio CPU+RAM) your app will use. Default value comes from the image itself.
     # More information: https://docs.upsun.com/anchors/resources/manage/configuration/profiles/adjust/
     # container_profile:
@@ -38,7 +40,7 @@ applications:
       commands:
         # The command to launch your app. If it terminates, it’s restarted immediately.
         # You can use the $PORT or the $SOCKET environment variable depending on the socket family of your upstream
-        start: "mix phx.server"
+        start: mix phx.server
       # You can listen to a UNIX socket (unix) or a TCP port (tcp, default).
       # Whether your app should speak to the webserver via TCP or Unix socket. Defaults to tcp
       # More information: https://docs.upsun.com/app/reference/web/upstream/socket-family/
@@ -51,6 +53,7 @@ applications:
       locations:
         "/":
           passthru: true
+          allow: false
           
         
 
@@ -94,11 +97,10 @@ applications:
       # The build hook is run after any build flavor.
       # More information: https://docs.upsun.com/app/hooks/compare/compare/build/
       build: |
-        set -eux
-        
-        # Add build steps here.
-        # echo 'I am a build step'
-        
+        mix local.hex --force
+        mix local.rebar --force
+        mix do deps.get --only prod, deps.compile, compile                
+
       # The deploy hook is run after the app container has been started, but before it has started accepting requests.
       # More information: https://docs.upsun.com/app/hooks/compare/compare/deploy/
       deploy: |
