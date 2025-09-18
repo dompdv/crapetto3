@@ -7,7 +7,7 @@ applications:
 
     # The runtime the application uses.
     # Complete list of available runtimes: https://docs.upsun.com/app/reference/type/
-    type: "elixir:1.17"
+    type: "elixir:1.18"
     variables:
       env:
         MIX_ENV: 'prod'
