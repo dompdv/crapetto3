@@ -4,7 +4,7 @@ applications:
 
     variables:
       env:
-        MIX_ENV: 'prod'
+        MIX_ENV: 'dev'
 
     hooks:
       build: |
