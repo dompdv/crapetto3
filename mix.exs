@@ -49,7 +49,6 @@ defmodule Crapetto3.MixProject do
       {:dns_cluster, "~> 0.1.1"},
       {:bandit, "~> 1.5"},
       {:uuid, "~> 1.1"},
-      {:platformshconfig, "~> 0.1.0"},
       {:credo, "~> 1.7", only: [:dev]}
     ]
   end
