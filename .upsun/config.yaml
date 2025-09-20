@@ -4,7 +4,7 @@ applications:
 
     variables:
       env:
-        MIX_ENV: 'dev'
+        MIX_ENV: 'prod'
 
     hooks:
       build: |
@@ -14,7 +14,7 @@ applications:
 
     web:
       commands:
-        start: mix phx.server
+        start: "mix phx.server"
       locations:
         /:
           allow: false
