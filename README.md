@@ -1,10 +1,10 @@
-# Crapetto3
+# Crapetto
 
-A digital implementation of the **Ligretto** card game, built as a real-time multiplayer web application using **Elixir/Phoenix LiveView**.
+This is a hobby project. It is a digital implementation of the **Ligretto** card game, built as a real-time multiplayer web application using **Elixir/Phoenix LiveView**. It was a fun project: leveraging Elixir multi-process abilities, not using any database, not writing a line of javascript (thanks Liveview).
 
 ## What is Ligretto?
 
-**Ligretto** is a fast-paced card game where 2-4 players try to get rid of their "ligretto" pile (a stack of 10 cards) as quickly as possible by playing cards on shared central stacks.
+**Ligretto** is a fast-paced card game where 2-4 players try to get rid of their "ligretto" pile (a stack of 10 cards) as quickly as possible by playing cards on shared central stacks. See [Ligretto](https://en.wikipedia.org/wiki/Ligretto)
 
 ### Game Mechanics:
 - Each player has 40 colored cards (red, blue, green, yellow) numbered 1-10
@@ -16,24 +16,6 @@ A digital implementation of the **Ligretto** card game, built as a real-time mul
 - **Shared stacks**: Central area where all players play cards (16 stacks total)
 - **Winning**: First to empty ligretto pile wins the round, score based on cards played vs cards remaining
 
-## Project Structure
-
-```
-├── lib/crapetto3/         # Core game logic
-│   ├── game.ex            # Main game state & rules
-│   ├── game_server.ex     # GenServer for individual games  
-│   ├── game_supervisor.ex # Supervises game servers
-│   ├── game_state.ex      # Handle the game rules and mechanics
-│   └── player.ex          # Player data structure
-├── lib/crapetto3_web/     # Phoenix web interface
-│   ├── live/
-│   │   ├── player_live.ex # Player game interface with card interactions
-│   │   ├── game_live.ex   # Spectator game interface
-│   │   └── home_live.ex   # Home page for creating/joining games
-│   └── components/
-│       └── game_table.ex  # Game UI components (cards, board, scores)
-└── assets/                # Frontend assets (TailwindCSS)
-```
 
 ## Current Status
 
@@ -53,7 +35,7 @@ The project is **fully functional and playable**! 🎉
 #### 1. Creating and Joining a Game:
 
 **For the host:**
-1. Go to [`localhost:4000`](http://localhost:4000)
+1. Go to the game URL
 2. Click "Create new game"
 3. Enter your username
 4. Click the "Invitation link" button to copy the URL
@@ -77,31 +59,9 @@ The project is **fully functional and playable**! 🎉
 **Mouse Controls:**
 Click directly on playable cards
 
-### 🚀 Ready for Production:
-The application is now a complete and playable implementation of Ligretto!
-
-## Installation and Setup
-
-To start your Phoenix server:
-
-  * Run `mix setup` to install and setup dependencies
-  * Start the application with `mix phx.server` or inside IEx with `iex -S mix phx.server`
-
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
-
 ## Technologies Used
 
 - **Elixir/Phoenix LiveView**: Real-time backend
 - **TailwindCSS**: Responsive user interface
 - **Phoenix PubSub**: Multiplayer synchronization
 - **OTP GenServers**: Game state management
-
-## Deployment
-
-Ready for production! Check the [Phoenix deployment guides](https://hexdocs.pm/phoenix/deployment.html).
-
-## Learn More
-
-  * Official Phoenix website: https://www.phoenixframework.org/
-  * Documentation: https://hexdocs.pm/phoenix
-  * Forum: https://elixirforum.com/c/phoenix-forum
