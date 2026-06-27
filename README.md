@@ -6,6 +6,10 @@ This is a hobby project. It is a digital implementation of the **Ligretto** card
 
 **Ligretto** is a fast-paced card game where 2-4 players try to get rid of their "ligretto" pile (a stack of 10 cards) as quickly as possible by playing cards on shared central stacks. See [Ligretto](https://en.wikipedia.org/wiki/Ligretto)
 
+![Home](./C1.png)
+![Waiting room](./C2.png)
+![Game](./C3.png)
+
 ### Game Mechanics:
 - Each player has 40 colored cards (red, blue, green, yellow) numbered 1-10
 - Players have 4 card areas:
