@@ -34,12 +34,12 @@ defmodule Crapetto3.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:phoenix, "~> 1.8.1"},
-      {:phoenix_html, "~> 4.1"},
-      {:phoenix_live_view, "~> 1.1"},
-      {:phoenix_live_dashboard, "~> 0.8.7"},
-      {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.5", runtime: Mix.env() == :dev},
+      {:phoenix, "~> 1.8.17"},
+      {:phoenix_html, "~> 4.4.0"},
+      {:phoenix_live_view, "~> 1.2.15"},
+      {:phoenix_live_dashboard, "~> 0.9.1"},
+      {:esbuild, "~> 0.10.1", runtime: Mix.env() == :dev},
+      {:tailwind, "~> 0.5.2", runtime: Mix.env() == :dev},
       {:heroicons,
        github: "tailwindlabs/heroicons",
        tag: "v2.2.0",
@@ -47,13 +47,12 @@ defmodule Crapetto3.MixProject do
        app: false,
        compile: false,
        depth: 1},
-      {:telemetry_metrics, "~> 1.0"},
-      {:telemetry_poller, "~> 1.0"},
-      {:jason, "~> 1.4"},
-      {:dns_cluster, "~> 0.2.0"},
-      {:bandit, "~> 1.5"},
-      {:uuid, "~> 1.1"},
-      {:credo, "~> 1.7", only: [:dev]}
+      {:telemetry_metrics, "~> 1.2.0"},
+      {:telemetry_poller, "~> 1.3.0"},
+      {:jason, "~> 1.4.5"},
+      {:dns_cluster, "~> 0.3.1"},
+      {:bandit, "~> 1.15.0"},
+      {:credo, "~> 1.7.19", only: [:dev]}
     ]
   end
 

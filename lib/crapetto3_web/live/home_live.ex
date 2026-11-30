@@ -13,7 +13,7 @@ defmodule Crapetto3Web.HomeLive do
 
   @impl true
   def handle_event("create_game", _params, socket) do
-    id = UUID.uuid4()
+    id = Crapetto3.UUID.uuid4()
 
     case GameSupervisor.create_game(id) do
       {:ok, id} ->
@@ -34,8 +34,8 @@ defmodule Crapetto3Web.HomeLive do
           <h1 class="text-3xl font-bold text-blue-400">Crapetto</h1>
         </div>
       </div>
-      
-    <!-- Main content -->
+
+      <!-- Main content -->
       <div class="max-w-4xl mx-auto px-6 py-12">
         <!-- Hero section -->
         <div class="text-center mb-16">
@@ -48,8 +48,8 @@ defmodule Crapetto3Web.HomeLive do
             Videz votre pile Ligretto avant vos adversaires dans cette course effrénée !
             Réflexes et vitesse sont vos meilleurs atouts.
           </p>
-          
-    <!-- CTA Button -->
+
+          <!-- CTA Button -->
           <button
             phx-click="create_game"
             class="group relative bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white font-bold py-4 px-12 text-xl rounded-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
@@ -59,8 +59,8 @@ defmodule Crapetto3Web.HomeLive do
             </div>
           </button>
         </div>
-        
-    <!-- Game explanation -->
+
+        <!-- Game explanation -->
         <div class="grid md:grid-cols-2 gap-12 mb-16">
           <!-- How to play -->
           <div class="bg-gray-800 p-8 rounded-lg border border-gray-700">
@@ -100,8 +100,8 @@ defmodule Crapetto3Web.HomeLive do
               </li>
             </ul>
           </div>
-          
-    <!-- Game features -->
+
+          <!-- Game features -->
           <div class="bg-gray-800 p-8 rounded-lg border border-gray-700">
             <h3 class="text-2xl font-bold text-purple-400 mb-6 flex items-center">
               <span class="mr-3">⚡</span>Pourquoi c'est génial
@@ -128,8 +128,8 @@ defmodule Crapetto3Web.HomeLive do
             </ul>
           </div>
         </div>
-        
-    <!-- Controls info -->
+
+        <!-- Controls info -->
         <div class="bg-gray-800 p-8 rounded-lg border border-gray-700 mb-12">
           <h3 class="text-2xl font-bold text-orange-400 mb-6 flex items-center">
             <span class="mr-3">⌨️</span>Contrôles clavier

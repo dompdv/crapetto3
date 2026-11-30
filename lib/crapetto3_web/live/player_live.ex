@@ -201,7 +201,10 @@ defmodule Crapetto3Web.PlayerLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="min-h-screen bg-gray-900 text-white" {if @game_display.game_state == :round_playing, do: [{"phx-window-keydown", "key_press"}], else: []}>
+    <div
+      class="min-h-screen bg-gray-900 text-white"
+      {if @game_display.game_state == :round_playing, do: [{"phx-window-keydown", "key_press"}], else: []}
+    >
       <!-- Top navigation bar -->
       <div class="fixed top-0 left-0 right-0 z-50 bg-gray-800 border-b border-gray-700">
         <div class="flex items-center justify-between px-6 py-3">

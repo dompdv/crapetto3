@@ -3,5 +3,5 @@ defmodule Crapetto3.Player do
   Player structure.
   """
   defstruct [:id, :pseudo]
-  def new(pseudo), do: %__MODULE__{id: UUID.uuid4(), pseudo: pseudo}
+  def new(pseudo), do: %__MODULE__{id: Crapetto3.UUID.uuid4(), pseudo: pseudo}
 end

@@ -61,7 +61,13 @@ defmodule Crapetto3Web.GameTable do
     ~H"""
     <div class="max-w-md mx-auto px-4">
       <form phx-submit="join_game" class="space-y-4 bg-gray-800 p-6 rounded-lg border border-gray-600">
-        <.input name="pseudo" placeholder="Entrez votre pseudo" value="" required class="bg-gray-700 border-gray-600 text-white placeholder-gray-400" />
+        <.input
+          name="pseudo"
+          placeholder="Entrez votre pseudo"
+          value=""
+          required
+          class="bg-gray-700 border-gray-600 text-white placeholder-gray-400"
+        />
         <.button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white">
           Rejoindre la partie
         </.button>
@@ -101,6 +107,7 @@ defmodule Crapetto3Web.GameTable do
   attr :other_players_data, :list, default: []
   attr :game_display, :any, required: true
   attr :slot_animations, :map, default: %{}
+
   def game(assigns) do
     ~H"""
     <div class="h-full w-full relative">
@@ -115,7 +122,10 @@ defmodule Crapetto3Web.GameTable do
                   <div class="flex flex-col items-center">
                     <div class={[
                       "w-12 h-16 rounded flex items-center justify-center text-xs bg-green-900 border border-green-700 transition-all duration-200",
-                      get_animation_class(@slot_animations, "other_player_#{player_data.player.id}_serie_#{serie_index}")
+                      get_animation_class(
+                        @slot_animations,
+                        "other_player_#{player_data.player.id}_serie_#{serie_index}"
+                      )
                     ]}>
                       <%= if card = Map.get(player_data.deck.series, serie_index) do %>
                         <.card card={card} small={true} />
@@ -129,7 +139,10 @@ defmodule Crapetto3Web.GameTable do
                 <div class="flex flex-col items-center">
                   <div class={[
                     "w-12 h-16 border border-red-600 rounded flex items-center justify-center text-xs bg-red-900 transition-all duration-200",
-                    get_animation_class(@slot_animations, "other_player_#{player_data.player.id}_ligretto")
+                    get_animation_class(
+                      @slot_animations,
+                      "other_player_#{player_data.player.id}_ligretto"
+                    )
                   ]}>
                     <%= if player_data.ligretto_top do %>
                       <.card card={player_data.ligretto_top} small={true} />
@@ -142,7 +155,10 @@ defmodule Crapetto3Web.GameTable do
                 <div class="flex flex-col items-center">
                   <div class={[
                     "w-12 h-16 border border-gray-600 rounded flex items-center justify-center text-xs bg-gray-800 transition-all duration-200",
-                    get_animation_class(@slot_animations, "other_player_#{player_data.player.id}_displayed")
+                    get_animation_class(
+                      @slot_animations,
+                      "other_player_#{player_data.player.id}_displayed"
+                    )
                   ]}>
                     <%= if player_data.displayed_top do %>
                       <.card card={player_data.displayed_top} small={true} />
