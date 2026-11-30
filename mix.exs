@@ -11,7 +11,15 @@ defmodule Crapetto3.MixProject do
       aliases: aliases(),
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      listeners: [Phoenix.CodeReloader],
+      usage_rules: usage_rules()
+    ]
+  end
+
+  defp usage_rules do
+    [
+      file: "AGENTS.md",
+      usage_rules: [:phoenix, :elixir, :otp]
     ]
   end
 
@@ -52,7 +60,9 @@ defmodule Crapetto3.MixProject do
       {:jason, "~> 1.4.5"},
       {:dns_cluster, "~> 0.3.1"},
       {:bandit, "~> 1.15.0"},
-      {:credo, "~> 1.7.19", only: [:dev]}
+      {:credo, "~> 1.7.19", only: [:dev]},
+      {:usage_rules, "~> 1.3", only: [:dev]},
+      {:ex_doc, "~> 0.40", only: [:dev], runtime: false}
     ]
   end
 
