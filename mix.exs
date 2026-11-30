@@ -19,7 +19,7 @@ defmodule Crapetto3.MixProject do
   defp usage_rules do
     [
       file: "AGENTS.md",
-      usage_rules: [:phoenix, :elixir, :otp]
+      usage_rules: [{:phoenix, except: ["ecto"]}, :elixir, :otp]
     ]
   end
 
